@@ -1,0 +1,3928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SV &amp; UVM 验证学习平台</title>
+<style>
+  /* ===== Reset & Base ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-size: 16px; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+    background: #f4f6f9; color: #1e293b; line-height: 1.7;
+  }
+
+  /* ===== Sidebar ===== */
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 280px; height: 100vh;
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+    color: #e2e8f0; overflow-y: auto; z-index: 1000;
+    box-shadow: 2px 0 12px rgba(0,0,0,0.15);
+    transition: transform 0.3s ease;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: #475569; border-radius: 2px; }
+  .sidebar-header {
+    padding: 24px 20px 16px; border-bottom: 1px solid #334155;
+    text-align: center;
+  }
+  .sidebar-header h1 { font-size: 1.2rem; font-weight: 700; color: #38bdf8; letter-spacing: 1px; }
+  .sidebar-header p { font-size: 0.75rem; color: #94a3b8; margin-top: 4px; }
+  .sidebar-nav { padding: 12px 0; }
+  .nav-section { margin-bottom: 4px; }
+  .nav-section-title {
+    padding: 10px 20px 6px; font-size: 0.7rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1.5px; color: #64748b;
+  }
+  .nav-item {
+    display: block; padding: 8px 20px 8px 24px; font-size: 0.88rem;
+    color: #cbd5e1; text-decoration: none; cursor: pointer;
+    border-left: 3px solid transparent; transition: all 0.2s;
+  }
+  .nav-item:hover, .nav-item.active {
+    background: rgba(56, 189, 248, 0.08); color: #38bdf8;
+    border-left-color: #38bdf8;
+  }
+  .nav-item.sub { padding-left: 36px; font-size: 0.82rem; }
+
+  /* ===== Main Content ===== */
+  .main { margin-left: 280px; min-height: 100vh; padding: 0; }
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%);
+    color: #fff; padding: 60px 48px; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 30% 50%, rgba(56,189,248,0.1) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero h1 { font-size: 2.6rem; font-weight: 800; letter-spacing: 2px; position: relative; z-index: 1; }
+  .hero h1 span { color: #38bdf8; }
+  .hero p { font-size: 1.05rem; color: #94a3b8; margin-top: 12px; max-width: 700px; margin-inline: auto; position: relative; z-index: 1; }
+  .hero-stats { display: flex; justify-content: center; gap: 48px; margin-top: 32px; position: relative; z-index: 1; }
+  .hero-stat { text-align: center; }
+  .hero-stat .num { font-size: 1.8rem; font-weight: 700; color: #38bdf8; }
+  .hero-stat .label { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; }
+
+  .content { max-width: 1100px; margin: 0 auto; padding: 40px 48px 80px; }
+  .section { margin-bottom: 48px; }
+  .section-title {
+    font-size: 1.6rem; font-weight: 700; color: #0f172a;
+    padding-bottom: 12px; border-bottom: 3px solid #38bdf8; margin-bottom: 24px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title .icon { font-size: 1.4rem; }
+  .subsection-title {
+    font-size: 1.2rem; font-weight: 600; color: #1e293b;
+    margin: 28px 0 12px; padding-left: 12px; border-left: 3px solid #38bdf8;
+  }
+  .subsection-title.level3 { font-size: 1.05rem; margin: 20px 0 8px; border-left-color: #94a3b8; padding-left: 10px; }
+  p { margin-bottom: 12px; color: #334155; }
+  ul, ol { margin: 8px 0 16px 20px; }
+  li { margin-bottom: 6px; color: #334155; }
+  strong { color: #0f172a; }
+  code:not(pre code) {
+    background: #e2e8f0; padding: 2px 6px; border-radius: 4px;
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+    font-size: 0.88em; color: #0369a1;
+  }
+
+  /* ===== Code Blocks ===== */
+  pre {
+    background: #0f172a; color: #e2e8f0; border-radius: 8px;
+    padding: 16px 20px; overflow-x: auto; margin: 12px 0 20px;
+    font-size: 0.85rem; line-height: 1.6; position: relative;
+    border: 1px solid #1e293b;
+  }
+  pre .kw { color: #c084fc; }      /* keyword */
+  pre .ty { color: #67e8f9; }      /* type */
+  pre .str { color: #a3e635; }     /* string */
+  pre .cm { color: #64748b; font-style: italic; } /* comment */
+  pre .fn { color: #facc15; }      /* function */
+  pre .num { color: #fb923c; }     /* number */
+  pre .op { color: #f87171; }      /* operator */
+  pre .pre { color: #e879f9; }     /* preprocessor */
+  pre .label { color: #fbbf24; }   /* label */
+  pre .var { color: #fcd34d; }     /* variable */
+  pre .code-header {
+    position: absolute; top: 0; right: 0; padding: 4px 12px;
+    font-size: 0.7rem; color: #64748b; background: #1e293b;
+    border-radius: 0 8px 0 8px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  /* ===== Info Boxes ===== */
+  .info-box {
+    padding: 16px 20px; border-radius: 8px; margin: 16px 0;
+    border-left: 4px solid;
+  }
+  .info-box.tip { background: #ecfdf5; border-color: #10b981; }
+  .info-box.tip strong { color: #047857; }
+  .info-box.note { background: #eff6ff; border-color: #3b82f6; }
+  .info-box.note strong { color: #1d4ed8; }
+  .info-box.warn { background: #fffbeb; border-color: #f59e0b; }
+  .info-box.warn strong { color: #b45309; }
+
+  /* ===== Diagrams ===== */
+  .diagram {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+    padding: 24px; margin: 16px 0; text-align: center;
+    font-family: "JetBrains Mono", "Fira Code", monospace;
+    font-size: 0.82rem; line-height: 1.8; overflow-x: auto;
+  }
+  .diagram .box {
+    display: inline-block; padding: 8px 16px; border-radius: 6px;
+    margin: 4px 2px;
+  }
+  .diagram .box.uvm { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+  .diagram .box.sv  { background: #fce7f3; color: #9d174d; border: 1px solid #f9a8d4; }
+  .diagram .box.dut { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+  .diagram .arrow { color: #64748b; margin: 0 4px; }
+
+  /* ===== Table ===== */
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 0.9rem; }
+  th, td { padding: 10px 14px; border: 1px solid #e2e8f0; text-align: left; }
+  th { background: #f1f5f9; font-weight: 600; color: #0f172a; }
+  tr:nth-child(even) { background: #f8fafc; }
+
+  /* ===== Lab Card ===== */
+  .lab-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 24px; margin-bottom: 24px; transition: box-shadow 0.2s;
+  }
+  .lab-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+  .lab-card h3 { font-size: 1.1rem; color: #0f172a; margin-bottom: 8px; }
+  .lab-card h3 .lab-num {
+    display: inline-block; background: #38bdf8; color: #fff;
+    width: 28px; height: 28px; border-radius: 50%; text-align: center;
+    line-height: 28px; font-size: 0.85rem; margin-right: 8px;
+  }
+  .lab-meta { font-size: 0.85rem; color: #64748b; margin-bottom: 12px; }
+  .lab-meta span { margin-right: 16px; }
+  .lab-meta .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 0.75rem; font-weight: 500;
+  }
+  .tag.sv { background: #fce7f3; color: #9d174d; }
+  .tag.uvm { background: #dbeafe; color: #1e40af; }
+  .tag.assert { background: #fff3cd; color: #856404; }
+  .tag.dpi { background: #d1fae5; color: #065f46; }
+
+  /* ===== Responsive ===== */
+  .menu-toggle {
+    display: none; position: fixed; top: 12px; left: 12px; z-index: 1100;
+    background: #0f172a; color: #fff; border: none; border-radius: 6px;
+    padding: 8px 12px; font-size: 1.2rem; cursor: pointer;
+  }
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .menu-toggle { display: block; }
+    .hero { padding: 40px 20px; }
+    .hero h1 { font-size: 1.8rem; }
+    .hero-stats { gap: 24px; flex-wrap: wrap; }
+    .content { padding: 24px 16px; }
+  }
+
+  /* ===== Print ===== */
+  @media print {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .menu-toggle { display: none; }
+    pre { break-inside: avoid; }
+  }
+
+  /* ===== Copy button ===== */
+  .copy-btn {
+    position: absolute; top: 4px; right: 80px;
+    background: #1e293b; color: #94a3b8; border: 1px solid #334155;
+    border-radius: 4px; padding: 2px 8px; font-size: 0.7rem;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .copy-btn:hover { background: #334155; color: #e2e8f0; }
+
+  /* ===== 思考题 / Quiz ===== */
+  .quiz-box {
+    background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px;
+    padding: 20px 24px; margin: 24px 0; position: relative;
+  }
+  .quiz-box::before {
+    content: "💡 思考题"; display: block;
+    font-weight: 700; font-size: 0.95rem; color: #0369a1;
+    margin-bottom: 12px;
+  }
+  .quiz-q {
+    font-weight: 600; color: #0c4a6e; margin: 8px 0 4px 0;
+    line-height: 1.6;
+  }
+  .quiz-a {
+    display: none; background: #e0f2fe; border-radius: 6px;
+    padding: 12px 16px; margin: 8px 0 12px 0;
+    color: #075985; font-size: 0.92rem; line-height: 1.7;
+    border-left: 3px solid #38bdf8;
+  }
+  .quiz-a.show { display: block; }
+  .quiz-toggle {
+    display: inline-block; background: #0ea5e9; color: #fff;
+    border: none; border-radius: 4px; padding: 4px 14px;
+    font-size: 0.8rem; cursor: pointer; transition: background 0.2s;
+    margin: 2px 0 8px 0;
+  }
+  .quiz-toggle:hover { background: #0284c7; }
+  .quiz-toggle.showing { background: #64748b; }
+  .quiz-toggle.showing:hover { background: #475569; }
+
+  /* ===== 检测脚本 ===== */
+  .check-script {
+    background: #fefce8; border: 1px solid #fde68a; border-radius: 8px;
+    padding: 16px 20px; margin: 16px 0 24px 0; position: relative;
+  }
+  .check-script::before {
+    content: "🔍 检测小脚本"; display: block;
+    font-weight: 700; font-size: 0.9rem; color: #a16207;
+    margin-bottom: 10px;
+  }
+  .check-script pre {
+    background: #1e293b; color: #e2e8f0; border-radius: 6px;
+    padding: 14px 16px; font-size: 0.82rem; overflow-x: auto;
+    margin: 8px 0 0 0; border: none;
+  }
+  .check-script .quiz-a {
+    background: #fef9c3; border-left-color: #eab308; color: #713f12;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Sidebar ===== -->
+<button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h1>SV &amp; UVM</h1>
+    <p>验证学习平台</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">理论篇</div>
+      <a class="nav-item active" href="#theory-intro">概述</a>
+      <a class="nav-item sub" href="#sv-basics">SystemVerilog 基础</a>
+      <a class="nav-item sub" href="#sv-oop">OOP 与 随机化</a>
+      <a class="nav-item sub" href="#sv-interface">Interface &amp; DPI</a>
+      <a class="nav-item sub" href="#sv-assertion">断言 (SVA)</a>
+      <a class="nav-item sub" href="#uvm-intro">UVM 概述</a>
+      <a class="nav-item sub" href="#uvm-base">UVM 核心组件</a>
+      <a class="nav-item sub" href="#uvm-sequence">UVM Sequence 机制</a>
+      <a class="nav-item sub" href="#uvm-adv">UVM 进阶 &amp; 覆盖率</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">实验篇</div>
+      <a class="nav-item" href="#lab1">实验1: Interface 练习</a>
+      <a class="nav-item" href="#lab2">实验2: DPI 示例</a>
+      <a class="nav-item" href="#lab3">实验3: 断言 (SVA)</a>
+      <a class="nav-item" href="#lab4">实验4: AHB UVM 基本测试</a>
+      <a class="nav-item" href="#lab5">实验5: AHB UVM 随机测试 &amp; 覆盖率</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== Main ===== -->
+<div class="main">
+
+<!-- ===== Hero ===== -->
+<section class="hero">
+  <h1>SystemVerilog &amp; <span>UVM</span> 验证学习</h1>
+  <p>从理论到实践，系统掌握芯片验证的核心语言与方法论。<br>涵盖 SV 语法、OOP、随机化、断言、DPI 以及完整的 UVM 验证方法学。</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="num">8</div><div class="label">理论章节</div></div>
+    <div class="hero-stat"><div class="num">5</div><div class="label">动手实验</div></div>
+    <div class="hero-stat"><div class="num">30+</div><div class="label">代码示例</div></div>
+    <div class="hero-stat"><div class="num">40</div><div class="label">思考题 &amp; 检测脚本</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--                       理 论 篇                               -->
+<!-- ============================================================ -->
+<div class="content">
+
+<!-- ===== 概述 ===== -->
+<section class="section" id="theory-intro">
+  <h2 class="section-title"><span class="icon">📖</span> 概述</h2>
+  <p><strong>SystemVerilog (SV)</strong> 是 Verilog 的超集，在 2005 年成为 IEEE 标准 (IEEE 1800)。它在硬件描述语言的基础上增加了面向对象编程 (OOP)、随机化约束、断言 (SVA)、覆盖率收集等验证特性，是现代芯片验证的核心语言。</p>
+  <p><strong>UVM (Universal Verification Methodology)</strong> 是基于 SystemVerilog 的标准验证方法学，由 Accellera 发布，后成为 IEEE 1800.2 标准。UVM 提供了一套可复用的组件库和架构规范，使得验证环境的搭建标准化、模块化。</p>
+  <div class="diagram">
+    <span class="box sv">SV 语言基础</span>
+    <span class="arrow">→</span>
+    <span class="box sv">OOP + 随机化</span>
+    <span class="arrow">→</span>
+    <span class="box sv">断言 + 覆盖率</span>
+    <span class="arrow">→</span>
+    <span class="box uvm">UVM 方法学</span>
+    <span class="arrow">→</span>
+    <span class="box dut">验证完成</span>
+  </div>
+  <div class="info-box tip"><strong>学习路线：</strong>先掌握 SV 语法基础 → 理解 OOP 和随机化 → 学习断言和覆盖率 → 最后系统学习 UVM。实验部分与理论章节对应，建议同步进行。</div>
+
+  <div class="quiz-box">
+    <div class="quiz-q">问题：SystemVerilog 相比 Verilog 主要增加了哪些关键特性？UVM 为验证工作带来了什么核心价值？</div>
+    <button class="quiz-toggle">显示答案</button>
+    <div class="quiz-a">
+      <strong>SV 相比 Verilog 的主要增强：</strong><br>
+      ① <strong>数据类型：</strong>logic、bit、int 等 2-state/4-state 类型，动态数组、队列、关联数组；<br>
+      ② <strong>面向对象：</strong>class、继承、多态，支持 factory 模式；<br>
+      ③ <strong>随机化：</strong>rand/randc 约束随机变量，constraint 块；<br>
+      ④ <strong>断言：</strong>立即断言与并发断言 (SVA)；<br>
+      ⑤ <strong>覆盖率：</strong>covergroup、coverpoint、cross 覆盖率收集；<br>
+      ⑥ <strong>接口：</strong>interface、modport、clocking block；<br>
+      ⑦ <strong>DPI：</strong>Direct Programming Interface，与 C/C++ 交互。<br><br>
+      <strong>UVM 的核心价值：</strong><br>
+      ① <strong>标准化：</strong>提供统一的验证环境架构，团队协作更高效；<br>
+      ② <strong>可复用性：</strong>组件库（driver、monitor、scoreboard 等）可在项目间复用；<br>
+      ③ <strong>自动化：</strong>phase 机制自动管理仿真流程，objection 机制控制仿真结束；<br>
+      ④ <strong>工厂模式：</strong>运行时替换组件（override），便于调试和测试；<br>
+      ⑤ <strong>Sequence 机制：</strong>将激励生成与驱动分离，灵活组合测试场景。
+    </div>
+  </div>
+
+  <div class="quiz-box">
+    <div class="quiz-q">问题：在 SV/UVM 验证环境中，为什么推荐使用 <code>logic</code> 而不是 <code>reg</code> 或 <code>wire</code>？</div>
+    <button class="quiz-toggle">显示答案</button>
+    <div class="quiz-a">
+      <strong>答：</strong><br>
+      <code>logic</code> 是 SystemVerilog 引入的通用数据类型，可以替代 <code>reg</code> 和 <code>wire</code>：<br>
+      ① <code>logic</code> 既可以作为驱动源（类似 reg），也可以作为连线（类似 wire）；<br>
+      ② 编译器会自动推断 logic 的行为，减少了类型声明的困扰；<br>
+      ③ <code>reg</code> 在 Verilog 中容易误导（reg 并不一定综合成寄存器），<code>logic</code> 语义更清晰；<br>
+      ④ 注意：<code>logic</code> 不能被多个驱动源同时驱动（多驱动场景仍需使用 <code>wire</code>）。
+    </div>
+  </div>
+
+  <div class="quiz-box check-script">
+    <div class="quiz-q">🔍 检测小脚本：验证 logic 与 wire 的区别</div>
+    <button class="quiz-toggle">显示答案</button>
+    <div class="quiz-a">
+      <p>编写一个简单的 SV 模块来观察 logic 和 wire 在多驱动场景下的行为差异。</p>
+      <pre><span class="code-header">logic_wire_test.sv</span><span class="kw">module</span> logic_wire_test;
+  <span class="kw">logic</span> [<span class="num">3</span>:<span class="num">0</span>] logic_val;
+  <span class="kw">wire</span>  [<span class="num">3</span>:<span class="num">0</span>] wire_val;
+
+  <span class="cm">// 第一个驱动源</span>
+  <span class="kw">assign</span> logic_val = <span class="num">4</span>'hA;  <span class="cm">// 编译错误: logic 不能连续赋值</span>
+  <span class="kw">assign</span> wire_val  = <span class="num">4</span>'hA;
+
+  <span class="cm">// 第二个驱动源</span>
+  <span class="kw">assign</span> wire_val  = <span class="num">4</span>'h5;  <span class="cm">// wire 多驱动: X 态</span>
+
+  <span class="kw">initial begin</span>
+    #<span class="num">10</span>;
+    $display(<span class="str">"logic_val = %h (应报编译错误)"</span>, logic_val);
+    $display(<span class="str">"wire_val  = %h (多驱动导致 X 态)"</span>, wire_val);
+    #<span class="num">10</span> $finish;
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+      <p><strong>编译运行：</strong></p>
+      <pre><span class="code-header">运行命令</span>vcs -sverilog -R logic_wire_test.sv
+<span class="cm"># 或</span>
+vlog -sv logic_wire_test.sv && vsim -c -do "run -all; exit" work.logic_wire_test</pre>
+      <p><strong>预期结果：</strong></p>
+      <ul>
+        <li>VCS 编译会报错：<code>logic_val</code> 不能被连续赋值（<code>assign</code>）</li>
+        <li>将 <code>logic_val</code> 的 <code>assign</code> 改为在 <code>always_comb</code> 或 <code>initial</code> 块中赋值即可修复</li>
+        <li><code>wire_val</code> 由于多个驱动源，仿真结果会显示 X（不确定态）</li>
+      </ul>
+      <p><strong>结论：</strong>logic 更适合单驱动场景，wire 允许多驱动但容易出现 X 态。验证环境中优先使用 logic。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SV 基础 ===== -->
+<section class="section" id="sv-basics">
+  <h2 class="section-title"><span class="icon">🛠</span> SystemVerilog 基础</h2>
+
+  <div class="subsection-title">1. 数据类型</div>
+  <p>SV 在 Verilog 的 <code>reg</code> 和 <code>wire</code> 基础上，引入了更丰富的数据类型：</p>
+  <table>
+    <tr><th>类型</th><th>说明</th><th>示例</th></tr>
+    <tr><td><code>logic</code></td><td>替代 reg/wire 的四态类型</td><td><code>logic [7:0] data;</code></td></tr>
+    <tr><td><code>bit</code></td><td>两态类型 (0/1)</td><td><code>bit [31:0] addr;</code></td></tr>
+    <tr><td><code>int</code></td><td>32 位有符号整数</td><td><code>int count;</code></td></tr>
+    <tr><td><code>byte</code></td><td>8 位有符号整数</td><td><code>byte status;</code></td></tr>
+    <tr><td><code>string</code></td><td>可变长度字符串</td><td><code>string name = "ahb";</code></td></tr>
+    <tr><td><code>enum</code></td><td>枚举类型</td><td><code>enum {IDLE, READ, WRITE} state;</code></td></tr>
+    <tr><td><code>struct</code></td><td>结构体</td><td><code>struct { logic [7:0] addr, data; } pkt;</code></td></tr>
+    <tr><td><code>union</code></td><td>联合体</td><td><code>union { int i; bit [31:0] b; } u;</code></td></tr>
+  </table>
+
+  <pre><span class="code-header">SV 数据类型示例</span><span class="kw">module</span> data_types_example;
+  <span class="kw">logic</span> [<span class="num">7</span>:<span class="num">0</span>] data;       <span class="cm">// 四态逻辑</span>
+  <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] addr;       <span class="cm">// 两态</span>
+  <span class="kw">int</span>  count = <span class="num">0</span>;
+  <span class="kw">string</span> name = <span class="str">"AHB_Master"</span>;
+
+  <span class="kw">typedef enum</span> {IDLE, READ, WRITE, WAIT} state_t;
+  state_t state;
+
+  <span class="kw">typedef struct</span> {
+    <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] address;
+    <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] wdata;
+    <span class="kw">logic</span> [<span class="num">3</span>:<span class="num">0</span>]  id;
+  } transaction_t;
+
+  transaction_t tx;
+
+  <span class="kw">initial begin</span>
+    state = READ;
+    tx.address = <span class="num">32</span>'h1000;
+    tx.wdata   = <span class="num">32</span>'hDEAD_BEEF;
+    tx.id      = <span class="num">4</span>'hA;
+    $display(<span class="str">"name=%s, state=%0d, addr=%h"</span>, name, state, tx.address);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+  <div class="subsection-title">2. 数组与队列</div>
+  <p>SV 提供了灵活的数据容器：</p>
+  <table>
+    <tr><th>类型</th><th>说明</th><th>示例</th></tr>
+    <tr><td>定宽数组</td><td>编译时确定大小</td><td><code>int arr[8];</code></td></tr>
+    <tr><td>动态数组</td><td>运行时确定大小</td><td><code>int dyn[];</code></td></tr>
+    <tr><td>队列</td><td>可变大小，类似 FIFO</td><td><code>int q[$];</code></td></tr>
+    <tr><td>关联数组</td><td>稀疏数组，按 key 索引</td><td><code>int assoc[string];</code></td></tr>
+  </table>
+
+  <pre><span class="code-header">数组与队列</span><span class="kw">module</span> array_example;
+  <span class="kw">int</span> fixed[<span class="num">4</span>] = <span class="str">'{0, 1, 2, 3}</span>;           <span class="cm">// 定宽数组</span>
+  <span class="kw">int</span> dyn[];                             <span class="cm">// 动态数组</span>
+  <span class="kw">int</span> q[$];                              <span class="cm">// 队列</span>
+  <span class="kw">int</span> assoc[<span class="kw">string</span>];                     <span class="cm">// 关联数组</span>
+
+  <span class="kw">initial begin</span>
+    dyn = <span class="kw">new</span>[<span class="num">4</span>](<span class="str">'{4, 5, 6, 7}</span>);
+    q.push_back(<span class="num">10</span>); q.push_back(<span class="num">20</span>);
+    assoc[<span class="str">"alpha"</span>] = <span class="num">1</span>;
+    assoc[<span class="str">"beta"</span>]  = <span class="num">2</span>;
+
+    $display(<span class="str">"fixed[2]=%0d, dyn[0]=%0d"</span>, fixed[<span class="num">2</span>], dyn[<span class="num">0</span>]);
+    $display(<span class="str">"q size=%0d, assoc['alpha']=%0d"</span>, q.size(), assoc[<span class="str">"alpha"</span>]);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+  <div class="subsection-title">3. 过程块与语句</div>
+  <p>SV 使用 <code>always_comb</code>、<code>always_ff</code>、<code>always_latch</code> 替代传统的 <code>always @(*)</code>：</p>
+  <pre><span class="code-header">过程块</span><span class="kw">module</span> proc_block_example (
+  <span class="kw">input</span>  <span class="kw">logic</span>       clk, rst_n,
+  <span class="kw">input</span>  <span class="kw">logic</span> [<span class="num">7</span>:<span class="num">0</span>] d,
+  <span class="kw">output</span> <span class="kw">logic</span> [<span class="num">7</span>:<span class="num">0</span>] q,
+  <span class="kw">output</span> <span class="kw">logic</span>       valid
+);
+  <span class="cm">// 组合逻辑</span>
+  <span class="kw">always_comb begin</span>
+    valid = |d;  <span class="cm">// d 不为 0 时 valid 为 1</span>
+  <span class="kw">end</span>
+
+  <span class="cm">// 时序逻辑 (D 触发器)</span>
+  <span class="kw">always_ff @</span>(<span class="kw">posedge</span> clk <span class="kw">or</span> <span class="kw">negedge</span> rst_n) <span class="kw">begin</span>
+    <span class="kw">if</span> (!rst_n) q <= <span class="str">'0</span>;
+    <span class="kw">else</span>        q <= d;
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+  <div class="subsection-title">4. 循环与条件</div>
+  <p>SV 增加了 <code>foreach</code> 和 <code>do...while</code> 等便捷循环：</p>
+  <pre><span class="code-header">循环示例</span><span class="kw">module</span> loop_example;
+  <span class="kw">int</span> arr[<span class="num">4</span>] = <span class="str">'{10, 20, 30, 40}</span>;
+  <span class="kw">int</span> q[$] = <span class="str">'{1, 2, 3}</span>;
+
+  <span class="kw">initial begin</span>
+    <span class="cm">// foreach 遍历数组</span>
+    <span class="kw">foreach</span> (arr[i]) $display(<span class="str">"arr[%0d]=%0d"</span>, i, arr[i]);
+
+    <span class="cm">// foreach 遍历队列</span>
+    <span class="kw">foreach</span> (q[i]) $display(<span class="str">"q[%0d]=%0d"</span>, i, q[i]);
+
+    <span class="cm">// do...while</span>
+    <span class="kw">int</span> j = <span class="num">0</span>;
+    <span class="kw">do begin</span>
+      $display(<span class="str">"j=%0d"</span>, j++);
+    <span class="kw">end while</span> (j < <span class="num">3</span>);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+  <div class="quiz-box">
+    <div class="quiz-q">问题 1：<code>logic</code> 和 <code>bit</code> 类型有什么区别？在验证环境中应该如何选择？</div>
+    <button class="quiz-toggle">显示答案</button>
+    <div class="quiz-a">
+      <strong>区别：</strong><br>
+      ① <code>logic</code> 是 4-state 类型（0、1、X、Z），可被驱动，替代 Verilog 的 <code>reg</code> 和 <code>wire</code>；<br>
+      ② <code>bit</code> 是 2-state 类型（0、1），仿真效率更高，占用更少内存；<br>
+      ③ <code>logic</code> 默认值为 X，<code>bit</code> 默认值为 0。<br><br>
+      <strong>选择建议：</strong><br>
+      ① 设计中用 <code>logic</code>（需要 X/Z 传播能力）；<br>
+      ② 纯验证环境中的临时变量、参考模型内部用 <code>bit</code> 或 <code>int</code> 提升性能；<br>
+      ③ 需要检查 X 传播时（如 formal 验证）使用 <code>logic</code>。
+    </div>
+  </div>
+
+  <div class="quiz-box">
+    <div class="quiz-q">问题 2：动态数组和队列在使用上有什么主要区别？什么场景适合用队列？</div>
+    <button class="quiz-toggle">显示答案</button>
+    <div class="quiz-a">
+      <strong>主要区别：</strong><br>
+      ① 动态数组 <code>dyn[]</code> 用 <code>new[N]</code> 分配固定大小，不能动态增删；<br>
+      ② 队列 <code>q[$]</code> 大小可变，支持 <code>push_back</code>、<code>pop_front</code> 等 FIFO 操作；<br>
+      ③ 队列的插入/删除操作是 O(n)，但两端操作效率高。<br><br>
+      <strong>适用场景：</strong><br>
+      ① 仿真中的 transaction 缓存（scoreboard 的预期队列）；<br>
+      ② driver 的 command 列表；<br>
+      ③ monitor 收集到的数据暂存区。
+    </div>
+  </div>
+
+  <div class="check-script">
+    <strong>检测小脚本：编译并运行下面的 SV 小程序，验证你对数据类型的理解。</strong>
+    <pre><span class="code-header">quiz_check.sv</span><span class="kw">module</span> quiz_check;
+  <span class="kw">logic</span> [<span class="num">3</span>:<span class="num">0</span>] a;
+  <span class="kw">bit</span>   [<span class="num">3</span>:<span class="num">0</span>] b;
+  <span class="kw">int</span> dyn[];
+  <span class="kw">int</span> q[$];
+
+  <span class="kw">initial begin</span>
+    <span class="cm">// 观察默认值</span>
+    $display(<span class="str">"logic default = %b, bit default = %b"</span>, a, b);
+    <span class="cm">// 动态数组</span>
+    dyn = <span class="kw">new</span>[<span class="num">3</span>](<span class="str">'{1, 2, 3}</span>);
+    $display(<span class="str">"dyn size = %0d"</span>, dyn.size());
+    <span class="cm">// 队列操作</span>
+    q.push_back(<span class="num">10</span>); q.push_back(<span class="num">20</span>); q.push_front(<span class="num">5</span>);
+    $display(<span class="str">"q = %p"</span>, q);
+    <span class="cm">// 用 foreach 遍历</span>
+    <span class="kw">foreach</span> (q[i]) $display(<span class="str">"q[%0d] = %0d"</span>, i, q[i]);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+    <div class="quiz-a">
+      <strong>运行方法：</strong><br>
+      <strong>VCS:</strong> <code>vcs -sverilog -R quiz_check.sv</code><br>
+      <strong>Questa:</strong> <code>vlog -sv quiz_check.sv && vsim -c -do "run -all; exit" work.quiz_check</code><br><br>
+      <strong>预期输出：</strong><br>
+      <code>logic default = xxxx, bit default = 0000</code> ← 注意 logic 为 X，bit 为 0<br>
+      <code>dyn size = 3</code><br>
+      <code>q = '{5, 10, 20}</code> ← push_front 将 5 插入到队首<br>
+      <code>q[0] = 5</code><br>
+      <code>q[1] = 10</code><br>
+      <code>q[2] = 20</code>
+    </div>
+  </div>
+</section>
+
+<!-- ===== OOP 与随机化 ===== -->
+<section class="section" id="sv-oop">
+  <h2 class="section-title"><span class="icon">🧩</span> OOP 与 随机化</h2>
+
+  <div class="subsection-title">1. 类与对象</div>
+  <p>SV 的 OOP 语法与 C++/Java 类似，支持封装、继承、多态：</p>
+  <pre><span class="code-header">类的定义与使用</span><span class="kw">class</span> Transaction;
+  <span class="cm">// 属性</span>
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] addr;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] data;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">3</span>:<span class="num">0</span>]  len;
+  <span class="kw">bit</span>         rw;      <span class="cm">// 0=读, 1=写</span>
+
+  <span class="cm">// 约束</span>
+  <span class="kw">constraint</span> c_addr { addr inside {[<span class="num">0</span>:<span class="num">16</span>'hFFFF]}; }
+  <span class="kw">constraint</span> c_len  { len >= <span class="num">1</span>; len <= <span class="num">8</span>; }
+
+  <span class="cm">// 方法</span>
+  <span class="kw">function</span> <span class="kw">void</span> display();
+    $display(<span class="str">"addr=%h data=%h len=%0d rw=%0d"</span>, addr, data, len, rw);
+  <span class="kw">endfunction</span>
+
+  <span class="cm">// 构造函数</span>
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">bit</span> rw_val = <span class="num">0</span>);
+    rw = rw_val;
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">module</span> oop_example;
+  <span class="kw">initial begin</span>
+    Transaction tx;              <span class="cm">// 句柄声明</span>
+    tx = <span class="kw">new</span>(<span class="num">1</span>);                <span class="cm">// 构造对象 (写操作)</span>
+    <span class="kw">assert</span>(tx.randomize());     <span class="cm">// 随机化</span>
+    tx.display();                <span class="cm">// 调用方法</span>
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+  <div class="subsection-title">2. 继承与多态</div>
+  <pre><span class="code-header">继承示例</span><span class="kw">class</span> Packet;
+  <span class="kw">rand</span> <span class="kw">bit</span> [<span class="num">7</span>:<span class="num">0</span>] payload[];
+  <span class="kw">constraint</span> c_size { payload.size() inside {[<span class="num">1</span>:<span class="num">16</span>]}; }
+
+  <span class="kw">virtual function</span> <span class="kw">void</span> display();
+    $display(<span class="str">"Packet: size=%0d"</span>, payload.size());
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> EthPacket <span class="kw">extends</span> Packet;
+  <span class="kw">rand</span> <span class="kw">bit</span> [<span class="num">47</span>:<span class="num">0</span>] da, sa;  <span class="cm">// 目的/源 MAC</span>
+  <span class="kw">rand</span> <span class="kw">bit</span> [<span class="num">15</span>:<span class="num">0</span>] type;
+
+  <span class="kw">function void</span> display();
+    <span class="kw">super</span>.display();  <span class="cm">// 调用父类方法</span>
+    $display(<span class="str">"Eth: da=%h sa=%h type=%h"</span>, da, sa, type);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">module</span> inherit_example;
+  <span class="kw">initial begin</span>
+    Packet p;
+    EthPacket ep = <span class="kw">new</span>();
+    <span class="kw">assert</span>(ep.randomize());
+    p = ep;              <span class="cm">// 向上转型</span>
+    p.display();         <span class="cm">// 多态调用</span>
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+  <div class="subsection-title">3. 随机化与约束</div>
+  <p>SV 的随机化是受约束随机测试 (CRT) 的基础：</p>
+  <table>
+    <tr><th>约束类型</th><th>说明</th><th>示例</th></tr>
+    <tr><td>值范围</td><td>指定合法范围</td><td><code>addr inside {[0:255]};</code></td></tr>
+    <tr><td>排除值</td><td>排除某些值</td><td><code>addr != 16'hFF00;</code></td></tr>
+    <tr><td>权重分布</td><td>按权重选择</td><td><code>len dist {1:=10, [2:4]:=5};</code></td></tr>
+    <tr><td>关系约束</td><td>变量间关系</td><td><code>addr < data;</code></td></tr>
+    <tr><td>条件约束</td><td>if-else 约束</td><td><code>if (rw) addr inside {[0:127]};</code></td></tr>
+    <tr><td>foreach 约束</td><td>数组元素约束</td><td><code>foreach (arr[i]) arr[i] < 256;</code></td></tr>
+  </table>
+
+  <pre><span class="code-header">高级约束示例</span><span class="kw">class</span> ComplexTransaction;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">7</span>:<span class="num">0</span>] addr;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">7</span>:<span class="num">0</span>] data[];
+  <span class="kw">rand</span> <span class="kw">int</span>         len;
+
+  <span class="cm">// 权重分布: addr 有 30% 在低范围, 70% 在高范围</span>
+  <span class="kw">constraint</span> c_addr_dist {
+    addr dist {
+      [<span class="num">0</span>:<span class="num">63</span>]  := <span class="num">30</span>,
+      [<span class="num">64</span>:<span class="num">255</span>] := <span class="num">70</span>
+    };
+  }
+
+  <span class="cm">// 条件约束</span>
+  <span class="kw">constraint</span> c_len_data {
+    len inside {[<span class="num">1</span>:<span class="num">32</span>]};
+    data.size() == len;
+    <span class="kw">foreach</span> (data[i]) data[i] < <span class="num">16</span>'hFF;
+  }
+
+  <span class="cm">// 软约束 (可被外部覆盖)</span>
+  <span class="kw">constraint</span> c_soft_addr {
+    <span class="kw">soft</span> addr == <span class="num">8</span>'h10;
+  }
+<span class="kw">endclass</span>
+
+<span class="kw">module</span> rand_example;
+  <span class="kw">initial begin</span>
+    ComplexTransaction tx = <span class="kw">new</span>();
+    <span class="kw">repeat</span> (<span class="num">3</span>) <span class="kw">begin</span>
+      <span class="kw">assert</span>(tx.randomize());
+      $display(<span class="str">"addr=%h len=%0d"</span>, tx.addr, tx.len);
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+  <div class="quiz-box">
+    <div class="quiz-q">问题 1：在 UVM 验证环境中，类的继承有什么好处？请举例说明如何通过继承复用代码。</div>
+    <button class="quiz-toggle">显示答案</button>
+    <div class="quiz-a">
+      <strong>继承的好处：</strong><br>
+      ① <strong>代码复用：</strong>基类定义通用属性和方法，子类继承并扩展；<br>
+      ② <strong>多态：</strong>通过虚方法（virtual function/task）实现统一的接口调用；<br>
+      ③ <strong>层次化设计：</strong>UVM 的组件层次（uvm_component → uvm_driver → my_driver）就是继承的典型应用。<br><br>
+      <strong>示例：</strong><br>
+      定义基类 <code>Packet</code> 包含通用字段 <code>addr</code>、<code>data</code>，子类 <code>EthPacket</code> 继承后添加 <code>da</code>、<code>sa</code>、<code>type</code>。在 scoreboard 中只需处理基类句柄，通过多态调用正确的 display() 方法。
+    </div>
+  </div>
+
+  <div class="quiz-box">
+    <div class="quiz-q">问题 2：<code>soft</code> 约束和普通（hard）约束有什么区别？什么场景下需要使用 <code>soft</code> 约束？</div>
+    <button class="quiz-toggle">显示答案</button>
+    <div class="quiz-a">
+      <strong>区别：</strong><br>
+      ① <strong>hard 约束：</strong>必须满足，如果与其他 hard 约束冲突，随机化失败（randomize() 返回 0）；<br>
+      ② <strong>soft 约束：</strong>优先级较低，当与其他约束（包括外部 inline 约束）冲突时，soft 约束被自动禁用。<br><br>
+      <strong>使用场景：</strong><br>
+      ① 基类中定义默认的约束条件，子类或测试用例可以通过 inline constraint 覆盖；<br>
+      ② 默认地址范围设为 <code>soft addr == 8'h10</code>，测试用例可以通过 <code>tx.randomize() with { addr == 8'hFF; }</code> 覆盖；<br>
+      ③ 提高约束的可扩展性，避免继承时大量重写约束。
+    </div>
+  </div>
+
+  <div class="check-script">
+    <strong>检测小脚本：运行下面的随机化测试，验证 soft vs hard 约束的优先级行为。</strong>
+    <pre><span class="code-header">quiz_rand.sv</span><span class="kw">class</span> MyData;
+  <span class="kw">rand bit</span> [<span class="num">7</span>:<span class="num">0</span>] addr;
+  <span class="kw">constraint</span> c_hard { addr inside {[<span class="num">0</span>:<span class="num">15</span>]}; }
+  <span class="kw">constraint</span> c_soft { <span class="kw">soft</span> addr == <span class="num">8</span>'h0A; }
+<span class="kw">endclass</span>
+
+<span class="kw">module</span> test_soft;
+  <span class="kw">initial begin</span>
+    MyData d = <span class="kw">new</span>();
+    <span class="cm">// 无 inline 约束时，soft 生效</span>
+    <span class="kw">assert</span>(d.randomize());
+    $display(<span class="str">"No inline: addr = %h"</span>, d.addr);
+    <span class="cm">// inline 约束覆盖 soft</span>
+    <span class="kw">assert</span>(d.randomize() <span class="kw">with</span> { addr == <span class="num">8</span>'h05; });
+    $display(<span class="str">"With inline: addr = %h"</span>, d.addr);
+    <span class="cm">// inline 约束与 hard 冲突 → 失败</span>
+    <span class="kw">if</span> (!d.randomize() <span class="kw">with</span> { addr == <span class="num">8</span>'hFF; })
+      $display(<span class="str">"Conflict with hard constraint: randomize failed"</span>);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+    <div class="quiz-a">
+      <strong>运行方法：</strong><br>
+      <strong>VCS:</strong> <code>vcs -sverilog -R quiz_rand.sv</code><br>
+      <strong>Questa:</strong> <code>vlog -sv quiz_rand.sv && vsim -c -do "run -all; exit" work.test_soft</code><br><br>
+      <strong>预期输出：</strong><br>
+      <code>No inline: addr = 0a</code> ← soft 约束生效，addr=0x0A<br>
+      <code>With inline: addr = 05</code> ← inline 约束覆盖 soft，addr=0x05<br>
+      <code>Conflict with hard constraint: randomize failed</code> ← 0xFF 超出 hard 范围 (0-15)
+    </div>
+  </div>
+</section>
+
+<!-- ===== Interface & DPI ===== -->
+<section class="section" id="sv-interface">
+  <h2 class="section-title"><span class="icon">🔌</span> Interface &amp; DPI</h2>
+
+  <div class="subsection-title">1. Interface</div>
+  <p>Interface 将信号封装在一起，简化模块间连接。支持 modport 定义不同视角的端口方向：</p>
+  <pre><span class="code-header">Interface 定义与使用</span><span class="cm">// 定义 AHB-like Interface</span>
+<span class="kw">interface</span> ahb_if (<span class="kw">input</span> <span class="kw">logic</span> clk, <span class="kw">input</span> <span class="kw">logic</span> rst_n);
+  <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] haddr;
+  <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] hwdata;
+  <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] hrdata;
+  <span class="kw">logic</span>         hwrite;
+  <span class="kw">logic</span>         hready;
+  <span class="kw">logic</span> [<span class="num">1</span>:<span class="num">0</span>]  htrans;
+  <span class="kw">logic</span> [<span class="num">2</span>:<span class="num">0</span>]  hsize;
+  <span class="kw">logic</span> [<span class="num">2</span>:<span class="num">0</span>]  hburst;
+
+  <span class="cm">// Master 视角</span>
+  <span class="kw">modport</span> master (
+    <span class="kw">output</span> haddr, hwdata, hwrite, htrans, hsize, hburst,
+    <span class="kw">input</span>  hrdata, hready
+  );
+
+  <span class="cm">// Slave 视角</span>
+  <span class="kw">modport</span> slave (
+    <span class="kw">input</span>  haddr, hwdata, hwrite, htrans, hsize, hburst,
+    <span class="kw">output</span> hrdata, hready
+  );
+
+  <span class="cm">// 时钟块 (用于驱动时序)</span>
+  <span class="kw">clocking</span> cb @(<span class="kw">posedge</span> clk);
+    <span class="kw">default input</span> #<span class="num">1</span> <span class="kw">output</span> #<span class="num">1</span>;
+    <span class="kw">output</span> haddr, hwdata, hwrite, htrans;
+    <span class="kw">input</span>  hrdata, hready;
+  <span class="kw">endclocking</span>
+<span class="kw">endinterface</span>
+
+<span class="cm">// 使用 Interface 的模块</span>
+<span class="kw">module</span> ahb_master (ahb_if.master bus);
+  <span class="kw">always_ff @</span>(<span class="kw">posedge</span> bus.clk <span class="kw">or</span> <span class="kw">negedge</span> bus.rst_n) <span class="kw">begin</span>
+    <span class="kw">if</span> (!bus.rst_n) <span class="kw">begin</span>
+      bus.haddr  <= <span class="str">'0</span>;
+      bus.hwrite <= <span class="str">'0</span>;
+    <span class="kw">end</span> <span class="kw">else begin</span>
+      bus.haddr  <= <span class="num">32</span>'h1000;
+      bus.hwrite <= <span class="num">1</span>'b1;
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">endmodule</span>
+
+<span class="cm">// 顶层连接</span>
+<span class="kw">module</span> top;
+  <span class="kw">logic</span> clk, rst_n;
+  ahb_if bus_if (clk, rst_n);
+  ahb_master u_master (bus_if.master);
+  <span class="cm">// ... 连接 slave</span>
+<span class="kw">endmodule</span></pre>
+
+  <div class="subsection-title">2. DPI (Direct Programming Interface)</div>
+  <p>DPI 允许 SV 直接调用 C/C++ 函数，反之亦然。分为 <code>import</code> (C → SV) 和 <code>export</code> (SV → C)：</p>
+  <pre><span class="code-header">DPI-C 导入 C 函数</span><span class="cm">// SV 端: 导入 C 函数</span>
+<span class="kw">import</span> <span class="str">"DPI-C"</span> <span class="kw">function</span> <span class="kw">int</span> c_calculate(<span class="kw">int</span> a, <span class="kw">int</span> b);
+
+<span class="kw">module</span> dpi_example;
+  <span class="kw">int</span> result;
+  <span class="kw">initial begin</span>
+    result = c_calculate(<span class="num">10</span>, <span class="num">20</span>);
+    $display(<span class="str">"DPI result = %0d"</span>, result);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+  <pre><span class="code-header">对应的 C 文件 (dpi_example.c)</span><span class="cm">// C 端: 实现被 SV 调用的函数</span>
+<span class="pre">#include</span> <span class="str">&lt;svdpi.h&gt;</span>
+
+<span class="kw">int</span> c_calculate(<span class="kw">int</span> a, <span class="kw">int</span> b) {
+    <span class="kw">return</span> a * b + <span class="num">1</span>;
+}</pre>
+
+  <pre><span class="code-header">DPI-C 导出 SV 函数到 C</span><span class="cm">// SV 端: 导出函数</span>
+<span class="kw">export</span> <span class="str">"DPI-C"</span> <span class="kw">function</span> sv_get_time;
+
+<span class="kw">function</span> <span class="kw">int</span> sv_get_time();
+  <span class="kw">return</span> $time;
+<span class="kw">endfunction</span>
+
+<span class="kw">import</span> <span class="str">"DPI-C"</span> <span class="kw">function</span> <span class="kw">void</span> c_call_sv();</pre>
+  <pre><span class="code-header">对应的 C 文件</span><span class="pre">#include</span> <span class="str">&lt;svdpi.h&gt;</span>
+<span class="pre">#include</span> <span class="str">&lt;stdio.h&gt;</span>
+
+<span class="cm">// 声明 SV 导出的函数</span>
+<span class="kw">extern</span> <span class="kw">int</span> sv_get_time();
+
+<span class="kw">void</span> c_call_sv() {
+    <span class="kw">int</span> t = sv_get_time();
+    printf(<span class="str">"Time from SV: %d\n"</span>, t);
+}</pre>
+
+  <div class="quiz-box">
+    <div class="quiz-q">问题 1：Interface 中的 modport 有什么作用？为什么在验证环境中推荐使用 clocking block？</div>
+    <button class="quiz-toggle">显示答案</button>
+    <div class="quiz-a">
+      <strong>modport 的作用：</strong><br>
+      ① 定义 Interface 中信号的方向（input/output），不同组件看到不同的视角；<br>
+      ② Master 和 Slave 对同一组信号的方向是相反的，modport 清晰表达了这种关系；<br>
+      ③ 编译时检查信号连接是否正确，减少连线错误。<br><br>
+      <strong>clocking block 的作用：</strong><br>
+      ① 提供同步于时钟的采样和驱动时序，避免竞争条件（race condition）；<br>
+      ② <code>default input #1 output #1</code> 表示在时钟沿前 1 步采样，时钟沿后 1 步驱动；<br>
+      ③ 在验证环境中，driver 和 monitor 使用 clocking block 可以保证数据采样的正确性。
+    </div>
+  </div>
+
+  <div class="quiz-box">
+    <div class="quiz-q">问题 2：DPI 中 <code>import</code> 和 <code>export</code> 的区别是什么？什么场景需要用到 DPI？</div>
+    <button class="quiz-toggle">显示答案</button>
+    <div class="quiz-a">
+      <strong>区别：</strong><br>
+      ① <strong>import：</strong>将 C 函数导入到 SV 中，SV 可以直接调用 C 函数（C → SV 方向）；<br>
+      ② <strong>export：</strong>将 SV 函数/任务导出到 C，C 代码可以回调 SV 函数（SV → C 方向）。<br><br>
+      <strong>适用场景：</strong><br>
+      ① 使用 C/C++ 实现的算法模型（如 DSP 算法、加密算法）直接集成到验证环境；<br>
+      ② 调用操作系统接口（文件 I/O、socket 通信）获取测试数据；<br>
+      ③ 将验证环境中的信息（如覆盖率数据）导出到 C 进行后处理分析。
+    </div>
+  </div>
+
+  <div class="check-script">
+    <strong>检测小脚本：编译并运行 DPI 示例，验证 SV 与 C 的交互。</strong>
+    <pre><span class="code-header">dpi_check.sv</span><span class="cm">// SV 端</span>
+<span class="kw">import</span> <span class="str">"DPI-C"</span> <span class="kw">function int</span> add_one(<span class="kw">int</span> x);
+
+<span class="kw">module</span> dpi_check;
+  <span class="kw">initial begin</span>
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i < <span class="num">5</span>; i++) <span class="kw">begin</span>
+      $display(<span class="str">"add_one(%0d) = %0d"</span>, i, add_one(i));
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+    <pre><span class="code-header">dpi_check.c</span><span class="pre">#include</span> <span class="str">&lt;svdpi.h&gt;</span>
+
+<span class="kw">int</span> add_one(<span class="kw">int</span> x) {
+    <span class="kw">return</span> x + <span class="num">1</span>;
+}</pre>
+    <div class="quiz-a">
+      <strong>运行方法：</strong><br>
+      <strong>VCS:</strong> <code>vcs -sverilog -R dpi_check.sv dpi_check.c</code><br>
+      <strong>Questa:</strong> <code>vlog -sv dpi_check.sv dpi_check.c && vsim -c -do "run -all; exit" work.dpi_check</code><br><br>
+      <strong>预期输出：</strong><br>
+      <code>add_one(0) = 1</code><br>
+      <code>add_one(1) = 2</code><br>
+      <code>add_one(2) = 3</code><br>
+      <code>add_one(3) = 4</code><br>
+      <code>add_one(4) = 5</code>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 断言 ===== -->
+<section class="section" id="sv-assertion">
+  <h2 class="section-title"><span class="icon">✅</span> 断言 (SVA)</h2>
+
+  <p>SystemVerilog Assertion (SVA) 用于在仿真中检查设计行为是否符合预期。分为两种：</p>
+  <ul>
+    <li><strong>立即断言 (Immediate Assertion)</strong>：在过程块中使用，实时检查条件</li>
+    <li><strong>并发断言 (Concurrent Assertion)</strong>：基于时钟沿，用于时序检查</li>
+  </ul>
+
+  <div class="subsection-title">1. 立即断言</div>
+  <pre><span class="code-header">立即断言</span><span class="kw">module</span> imm_assert_example;
+  <span class="kw">logic</span> [<span class="num">7</span>:<span class="num">0</span>] data;
+  <span class="kw">logic</span>         valid;
+
+  <span class="kw">always_comb begin</span>
+    <span class="kw">assert</span> (data != <span class="str">'0</span>) <span class="kw">else</span>
+      $error(<span class="str">"data should not be zero!"</span>);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+  <div class="subsection-title">2. 并发断言基础</div>
+  <p>并发断言使用 <code>assert property</code> 语法，基于时钟沿采样：</p>
+  <pre><span class="code-header">基本并发断言</span><span class="kw">module</span> concurrent_assert_example (
+  <span class="kw">input logic</span> clk, rst_n,
+  <span class="kw">input logic</span> req, gnt
+);
+  <span class="cm">// 当 req 拉高时，gnt 必须在 1~3 个时钟内拉高</span>
+  <span class="kw">property</span> p_req_gnt;
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      req |-> ##[<span class="num">1</span>:<span class="num">3</span>] gnt;
+  <span class="kw">endproperty</span>
+
+  a_req_gnt: <span class="kw">assert property</span> (p_req_gnt)
+    <span class="kw">else</span> $error(<span class="str">"req->gnt assertion failed!"</span>);
+<span class="kw">endmodule</span></pre>
+
+  <div class="subsection-title">3. 序列 (Sequence)</div>
+  <p>序列是构建复杂断言的基础单元：</p>
+  <pre><span class="code-header">序列定义</span><span class="kw">module</span> sequence_example (
+  <span class="kw">input logic</span> clk, rst_n,
+  <span class="kw">input logic</span> a, b, c, d
+);
+  <span class="cm">// 简单序列: a 拉高后下一拍 b 拉高</span>
+  <span class="kw">sequence</span> s_ab;
+    a ##<span class="num">1</span> b;
+  <span class="kw">endsequence</span>
+
+  <span class="cm">// 复合序列: a 拉高后 b 在 1~3 拍内拉高, 然后 c 拉高</span>
+  <span class="kw">sequence</span> s_abc;
+    a ##[<span class="num">1</span>:<span class="num">3</span>] b ##<span class="num">1</span> c;
+  <span class="kw">endsequence</span>
+
+  <span class="cm">// 重复运算符</span>
+  <span class="kw">sequence</span> s_repeat;
+    a ##<span class="num">1</span> b[=<span class="num">3</span>] ##<span class="num">1</span> c;  <span class="cm">// b 恰好出现 3 次后 c 拉高</span>
+  <span class="kw">endsequence</span>
+
+  <span class="kw">property</span> p_ab;
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      s_ab |-> ##[<span class="num">1</span>:<span class="num">2</span>] d;
+  <span class="kw">endproperty</span>
+
+  a_main: <span class="kw">assert property</span> (p_ab) <span class="kw">else</span> $error(<span class="str">"Failed"</span>);
+<span class="kw">endmodule</span></pre>
+
+  <div class="subsection-title">4. 断言覆盖率</div>
+  <p>使用 <code>cover property</code> 收集断言的覆盖率信息：</p>
+  <pre><span class="code-header">断言覆盖率</span><span class="kw">module</span> cover_example (
+  <span class="kw">input logic</span> clk, a, b
+);
+  <span class="kw">sequence</span> s_a_then_b;
+    a ##<span class="num">1</span> b;
+  <span class="kw">endsequence</span>
+
+  <span class="cm">// 覆盖率声明</span>
+  c_a_then_b: <span class="kw">cover property</span> (@(<span class="kw">posedge</span> clk) s_a_then_b);
+
+  <span class="cm">// 带条件的覆盖率</span>
+  c_range: <span class="kw">cover property</span> (@(<span class="kw">posedge</span> clk)
+    a ##[<span class="num">1</span>:<span class="num">5</span>] b);
+<span class="kw">endmodule</span></pre>
+
+  <div class="subsection-title">5. 常用断言模式</div>
+  <table>
+    <tr><th>模式</th><th>语法</th><th>说明</th></tr>
+    <tr><td>下一个周期</td><td><code>a ##1 b</code></td><td>a 之后下一拍 b 成立</td></tr>
+    <tr><td>范围延迟</td><td><code>a ##[1:3] b</code></td><td>a 之后 1~3 拍内 b 成立</td></tr>
+    <tr><td>蕴含</td><td><code>a |-> b</code></td><td>a 成立时立即检查 b</td></tr>
+    <tr><td>非重叠蕴含</td><td><code>a |=> b</code></td><td>a 成立后下一拍检查 b</td></tr>
+    <tr><td>重复 N 次</td><td><code>a[*3]</code></td><td>a 连续成立 3 拍</td></tr>
+    <tr><td>非连续重复</td><td><code>a[=3]</code></td><td>a 总共成立 3 次</td></tr>
+    <tr><td>直到</td><td><code>a until b</code></td><td>a 保持成立直到 b 成立</td></tr>
+  </table>
+
+  <!-- 思考题 -->
+  <div class="quiz-box">
+    <div class="quiz-q">思考 1：立即断言（immediate assertion）和并发断言（concurrent assertion）的核心区别是什么？分别在什么场景下使用？</div>
+    <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+    <div class="quiz-a">
+      <strong>答：</strong>
+      <table>
+        <tr><th>特性</th><th>立即断言</th><th>并发断言</th></tr>
+        <tr><td>执行方式</td><td>过程性语句，遇到即执行</td><td>基于时钟沿自动采样和求值</td></tr>
+        <tr><td>时序概念</td><td>无时钟语义</td><td>带 @(posedge clk) 时钟事件</td></tr>
+        <tr><td>书写位置</td><td>always 块、函数、任务内</td><td>module 级别或 always 块内</td></tr>
+        <tr><td>适用场景</td><td>组合逻辑检查、数据完整性校验</td><td>协议时序、状态机、总线接口</td></tr>
+        <tr><td>语法</td><td><code>assert (expr) else ...</code></td><td><code>assert property (@(clk) expr)</code></td></tr>
+      </table>
+      <p><strong>场景建议：</strong>立即断言用于"此时此地"的条件检查（如 FIFO 满时不应写入）；并发断言用于跨时钟周期的时序关系（如请求后 3 拍内必须收到响应）。</p>
+    </div>
+  </div>
+
+  <div class="quiz-box">
+    <div class="quiz-q">思考 2：蕴含操作符 <code>|-></code> 和 <code>|=&gt;</code> 有什么区别？请分别给出一个简单的断言示例。</div>
+    <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+    <div class="quiz-a">
+      <p><strong>答：</strong></p>
+      <ul>
+        <li><code>|-></code>（重叠蕴含）：前件满足时，在<strong>同一时钟周期</strong>检查后件。</li>
+        <li><code>|=&gt;</code>（非重叠蕴含）：前件满足时，从<strong>下一个时钟周期</strong>开始检查后件。</li>
+      </ul>
+      <pre><span class="code-header">|-> 与 |=&gt; 对比示例</span><span class="kw">module</span> imply_example (
+  <span class="kw">input logic</span> clk, rst_n,
+  <span class="kw">input logic</span> a, b, c
+);
+  <span class="cm">// |-> : a 拉高的同一拍，b 也必须拉高</span>
+  a_then_b_imm: <span class="kw">assert property</span> (
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      a |-> b
+  ) <span class="kw">else</span> $error(<span class="str">"a without b same cycle!"</span>);
+
+  <span class="cm">// |=&gt; : a 拉高后，下一拍 c 必须拉高</span>
+  a_then_c_next: <span class="kw">assert property</span> (
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      a |=> c
+  ) <span class="kw">else</span> $error(<span class="str">"a without c next cycle!"</span>);
+<span class="kw">endmodule</span></pre>
+      <p><strong>记忆技巧：</strong><code>|=&gt;</code> 多了一个 <code>=</code> 号，表示中间"隔了一拍"。</p>
+    </div>
+  </div>
+
+  <!-- 检测小脚本 -->
+  <div class="check-script">
+    <div class="check-script-title">🔍 检测脚本：SVA 断言语法练习</div>
+    <p>以下是一个 SVA 练习文件，包含几个不完整的断言，请补全后使用 VCS 或 Questa 编译仿真：</p>
+    <pre><span class="code-header">sva_quiz.sv</span><span class="kw">module</span> sva_quiz;
+  <span class="kw">logic</span> clk = <span class="num">0</span>;
+  <span class="kw">logic</span> a, b, c, d;
+  <span class="kw">logic</span> [<span class="num">3</span>:<span class="num">0</span>] cnt;
+
+  <span class="cm">// 时钟生成</span>
+  <span class="kw">always</span> #<span class="num">5</span> clk = ~clk;
+
+  <span class="cm">// 驱动激励</span>
+  <span class="kw">initial begin</span>
+    a = <span class="num">0</span>; b = <span class="num">0</span>; c = <span class="num">0</span>; d = <span class="num">0</span>;
+    @(<span class="kw">posedge</span> clk);
+    a = <span class="num">1</span>;                                     <span class="cm">// T0: a 拉高</span>
+    @(<span class="kw">posedge</span> clk);
+    a = <span class="num">0</span>; b = <span class="num">1</span>;                               <span class="cm">// T1: b 拉高</span>
+    @(<span class="kw">posedge</span> clk);
+    b = <span class="num">0</span>; c = <span class="num">1</span>;                               <span class="cm">// T2: c 拉高</span>
+    @(<span class="kw">posedge</span> clk);
+    c = <span class="num">0</span>; d = <span class="num">1</span>;                               <span class="cm">// T3: d 拉高</span>
+    @(<span class="kw">posedge</span> clk);
+    d = <span class="num">0</span>;                                     <span class="cm">// T4</span>
+    #<span class="num">20</span> $finish;
+  <span class="kw">end</span>
+
+  <span class="cm">// ===== 练习 1: 补全蕴含断言 =====</span>
+  <span class="cm">// 要求: a 拉高时，b 必须在同一拍拉高</span>
+  ex1: <span class="kw">assert property</span> (
+    @(<span class="kw">posedge</span> clk) a <span class="cm">/* 填入操作符 */</span> b
+  ) <span class="kw">else</span> $error(<span class="str">"EX1 failed"</span>);
+
+  <span class="cm">// ===== 练习 2: 补全序列 =====</span>
+  <span class="cm">// 要求: a 拉高后，b 在 1~2 拍内拉高，然后 c 拉高</span>
+  <span class="kw">sequence</span> s_seq;
+    a ##[<span class="num">1</span>:<span class="num">2</span>] b <span class="cm">/* 填入操作符 */</span> c;
+  <span class="kw">endsequence</span>
+
+  ex2: <span class="kw">assert property</span> (
+    @(<span class="kw">posedge</span> clk) s_seq
+  ) <span class="kw">else</span> $error(<span class="str">"EX2 failed"</span>);
+
+  <span class="cm">// ===== 练习 3: 补全非重叠蕴含 =====</span>
+  <span class="cm">// 要求: c 拉高后，下一拍 d 必须拉高</span>
+  ex3: <span class="kw">assert property</span> (
+    @(<span class="kw">posedge</span> clk) c <span class="cm">/* 填入操作符 */</span> d
+  ) <span class="kw">else</span> $error(<span class="str">"EX3 failed"</span>);
+
+  <span class="cm">// 波形导出</span>
+  <span class="kw">initial begin</span>
+    $dumpfile(<span class="str">"sva_quiz.vcd"</span>);
+    $dumpvars(<span class="num">0</span>, sva_quiz);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+    <p><strong>参考答案：</strong>练习 1 填入 <code>|-></code>，练习 2 填入 <code>##1</code>，练习 3 填入 <code>|=&gt;</code>。</p>
+    <p><strong>VCS 运行：</strong><code>vcs -sverilog -debug_all sva_quiz.sv -R</code></p>
+    <p><strong>Questa 运行：</strong><code>vlog -sv sva_quiz.sv && vsim -c -do "run -all; quit" sva_quiz</code></p>
+  </div>
+</section>
+
+<!-- ===== UVM 概述 ===== -->
+<section class="section" id="uvm-intro">
+  <h2 class="section-title"><span class="icon">🏗</span> UVM 概述</h2>
+
+  <p><strong>UVM (Universal Verification Methodology)</strong> 是基于 SystemVerilog 的标准化验证方法学。它提供了一套可复用的类库和架构规范，使得验证环境的搭建规范化、模块化。</p>
+
+  <div class="subsection-title">UVM 验证环境架构</div>
+  <div class="diagram">
+    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:16px;">
+      <div style="text-align:center;">
+        <div class="box uvm" style="display:block; margin-bottom:4px;">test</div>
+        <div class="box uvm" style="display:block; margin-bottom:4px;">env</div>
+        <div style="display:flex; gap:8px; justify-content:center; margin-bottom:4px;">
+          <div class="box uvm">agent<br><small>(sequencer + driver + monitor)</small></div>
+          <div class="box uvm">scoreboard</div>
+          <div class="box uvm">coverage</div>
+        </div>
+        <div class="box dut" style="display:block;">DUT</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="subsection-title">UVM 核心类层次</div>
+  <pre><span class="code-header">UVM 类继承关系</span>uvm_void
+  └── uvm_object          <span class="cm">// 所有 UVM 类的基类</span>
+      ├── uvm_transaction  <span class="cm">// 事务基类</span>
+      ├── uvm_sequence_item <span class="cm">// 序列项基类</span>
+      ├── uvm_component    <span class="cm">// 组件基类 (有生命周期)</span>
+      │   ├── uvm_test      <span class="cm">// 测试用例</span>
+      │   ├── uvm_env       <span class="cm">// 验证环境</span>
+      │   ├── uvm_agent     <span class="cm">// 代理 (含 driver/monitor/sequencer)</span>
+      │   ├── uvm_driver    <span class="cm">// 驱动器</span>
+      │   ├── uvm_monitor   <span class="cm">// 监视器</span>
+      │   ├── uvm_sequencer <span class="cm">// 序列发生器</span>
+      │   ├── uvm_scoreboard <span class="cm">// 计分板</span>
+      │   └── uvm_subscriber <span class="cm">// 订阅者</span>
+      └── uvm_sequence     <span class="cm">// 序列</span></pre>
+
+  <div class="subsection-title">UVM 核心概念</div>
+  <table>
+    <tr><th>概念</th><th>说明</th></tr>
+    <tr><td>factory (工厂)</td><td>通过 <code>uvm_component_utils</code> 注册类，支持覆盖 (override) 机制</td></tr>
+    <tr><td>phase (阶段)</td><td>标准化的生命周期：build_phase → connect_phase → run_phase → report_phase</td></tr>
+    <tr><td>configuration (配置)</td><td>通过 <code>uvm_config_db</code> 传递配置参数</td></tr>
+    <tr><td>TLM (事务级建模)</td><td>组件间通过 TLM 端口 (port/export/imp) 通信</td></tr>
+    <tr><td>sequence/sequencer</td><td>sequence 生成事务，sequencer 将其发送给 driver</td></tr>
+    <tr><td>reporting (报告)</td><td>标准化的消息报告机制 (<code>`uvm_info</code>, <code>`uvm_error</code> 等)</td></tr>
+  </table>
+
+  <div class="subsection-title">UVM Phase 机制</div>
+  <pre><span class="code-header">UVM Phase 执行顺序</span><span class="cm">// 构建阶段 (自顶向下)</span>
+build_phase      <span class="cm">// 创建和配置子组件</span>
+connect_phase    <span class="cm">// 连接 TLM 端口</span>
+end_of_elaboration_phase  <span class="cm">// 验证环境结构</span>
+
+<span class="cm">// 运行阶段</span>
+start_of_simulation_phase <span class="cm">// 仿真开始前的准备</span>
+run_phase        <span class="cm">// 主仿真阶段 (消耗仿真时间)</span>
+  ├── pre_reset_phase
+  ├── reset_phase
+  ├── post_reset_phase
+  ├── pre_configure_phase
+  ├── configure_phase
+  ├── post_configure_phase
+  ├── pre_main_phase
+  ├── main_phase
+  └── post_main_phase
+
+<span class="cm">// 清理阶段 (自底向上)</span>
+extract_phase    <span class="cm">// 从组件提取结果</span>
+check_phase      <span class="cm">// 检查违规</span>
+report_phase     <span class="cm">// 报告结果</span>
+final_phase      <span class="cm">// 最终清理</span></pre>
+
+  <!-- 思考题 -->
+  <div class="quiz-box">
+    <div class="quiz-q">思考 1：UVM 的 phase 机制有什么好处？为什么需要自底向上建（build）和自顶向下清理（final）？</div>
+    <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+    <div class="quiz-a">
+      <p><strong>答：</strong>UVM phase 机制的核心价值在于<strong>时序可控</strong>和<strong>可复用性</strong>：</p>
+      <ul>
+        <li><strong>自底向上 build：</strong>子组件先构建，父组件后构建。这样父组件可以在 build 完成后立即获取子组件的句柄，建立连接（如 TLM 端口连接）。如果父组件先构建，子组件还不存在，就无法连接。</li>
+        <li><strong>自顶向下 final：</strong>父组件先结束，子组件后结束。确保父组件的报告逻辑能汇总所有子组件的结果后再输出。</li>
+        <li><strong>标准化流程：</strong>所有 UVM 验证环境遵循相同的 phase 执行顺序，不同团队的组件可以无缝集成，无需额外同步逻辑。</li>
+      </ul>
+      <p>简单类比：就像盖房子——先打地基（子组件），再砌墙（父组件）；拆房子则相反——先拆屋顶（父组件），再拆地基（子组件）。</p>
+    </div>
+  </div>
+
+  <div class="quiz-box">
+    <div class="quiz-q">思考 2：UVM 中的 factory 机制（`uvm_component_utils` 和 `type_id::create`）解决了什么问题？</div>
+    <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+    <div class="quiz-a">
+      <p><strong>答：</strong>UVM factory 机制主要解决验证环境的<strong>可配置性和可扩展性</strong>问题：</p>
+      <ul>
+        <li><strong>对象创建与类型解耦：</strong>使用 <code>type_id::create</code> 代替 <code>new()</code>，创建什么类型的对象可以在运行时通过 factory override 改变，而不需要修改源代码。</li>
+        <li><strong>组件替换（Override）：</strong>可以在 test 层将一个 agent 替换为另一个更特殊的 agent 子类（如 <code>my_agent::type_id::set_type_override(ahb_agent::get_type())</code>），所有引用原类型的地方自动使用新类型。</li>
+        <li><strong>自动化注册：</strong><code>`uvm_component_utils</code> 宏自动注册类名、创建函数、调试信息，不需要手动维护。</li>
+      </ul>
+      <pre><span class="code-header">Factory Override 示例</span><span class="kw">class</span> base_agent <span class="kw">extends</span> uvm_agent;
+  <span class="str">`uvm_component_utils</span>(base_agent)
+  <span class="cm">// ...</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> my_agent <span class="kw">extends</span> base_agent;
+  <span class="str">`uvm_component_utils</span>(my_agent)
+  <span class="cm">// ...</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> test_base <span class="kw">extends</span> uvm_test;
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    base_agent::type_id::set_type_override(my_agent::get_type());
+    <span class="cm">// 之后所有 create("agent", this) 都创建 my_agent 实例</span>
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+      <p>这样做的好处是：一个 base test 可以衍生出多个 test，每个 test 只 override 需要的组件，极大提高了复用性。</p>
+    </div>
+  </div>
+
+  <!-- 检测小脚本 -->
+  <div class="check-script">
+    <div class="check-script-title">🔍 检测脚本：UVM phase 执行顺序观察</div>
+    <p>以下 UVM 环境在各个 phase 中打印消息，编译运行后观察 build / connect / run / report 的执行顺序：</p>
+    <pre><span class="code-header">uvm_phase_quiz.sv</span><span class="kw">import</span> uvm_pkg::*;
+<span class="str">`include "uvm_macros.svh"</span>
+
+<span class="kw">class</span> comp_a <span class="kw">extends</span> uvm_component;
+  <span class="str">`uvm_component_utils</span>(comp_a)
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">string</span> name, uvm_component parent);
+    <span class="kw">super</span>.new(name, parent);
+  <span class="kw">endfunction</span>
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    `uvm_info(<span class="str">"BUILD"</span>, <span class="str">"comp_a build"</span>, UVM_LOW)
+  <span class="kw">endfunction</span>
+  <span class="kw">function</span> <span class="kw">void</span> connect_phase(uvm_phase phase);
+    <span class="kw">super</span>.connect_phase(phase);
+    `uvm_info(<span class="str">"CONNECT"</span>, <span class="str">"comp_a connect"</span>, UVM_LOW)
+  <span class="kw">endfunction</span>
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    `uvm_info(<span class="str">"RUN"</span>, <span class="str">"comp_a run start"</span>, UVM_LOW)
+    #<span class="num">10</span>;
+    `uvm_info(<span class="str">"RUN"</span>, <span class="str">"comp_a run end"</span>, UVM_LOW)
+  <span class="kw">endtask</span>
+  <span class="kw">function</span> <span class="kw">void</span> report_phase(uvm_phase phase);
+    `uvm_info(<span class="str">"REPORT"</span>, <span class="str">"comp_a report"</span>, UVM_LOW)
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> comp_b <span class="kw">extends</span> uvm_component;
+  <span class="str">`uvm_component_utils</span>(comp_b)
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">string</span> name, uvm_component parent);
+    <span class="kw">super</span>.new(name, parent);
+  <span class="kw">endfunction</span>
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    `uvm_info(<span class="str">"BUILD"</span>, <span class="str">"comp_b build"</span>, UVM_LOW)
+  <span class="kw">endfunction</span>
+  <span class="kw">function</span> <span class="kw">void</span> connect_phase(uvm_phase phase);
+    `uvm_info(<span class="str">"CONNECT"</span>, <span class="str">"comp_b connect"</span>, UVM_LOW)
+  <span class="kw">endfunction</span>
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    #<span class="num">5</span>;
+    `uvm_info(<span class="str">"RUN"</span>, <span class="str">"comp_b run"</span>, UVM_LOW)
+  <span class="kw">endtask</span>
+  <span class="kw">function</span> <span class="kw">void</span> report_phase(uvm_phase phase);
+    `uvm_info(<span class="str">"REPORT"</span>, <span class="str">"comp_b report"</span>, UVM_LOW)
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> test_top <span class="kw">extends</span> uvm_test;
+  <span class="str">`uvm_component_utils</span>(test_top)
+  comp_a  a_inst;
+  comp_b  b_inst;
+
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">string</span> name, uvm_component parent);
+    <span class="kw">super</span>.new(name, parent);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    a_inst = comp_a::type_id::create(<span class="str">"a_inst"</span>, <span class="kw">this</span>);
+    b_inst = comp_b::type_id::create(<span class="str">"b_inst"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">module</span> top;
+  <span class="kw">initial begin</span>
+    run_test(<span class="str">"test_top"</span>);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+    <p><strong>预期输出顺序：</strong>BUILD (先 comp_a 后 comp_b) → CONNECT → RUN → REPORT</p>
+    <p><strong>VCS 运行：</strong><code>vcs -sverilog -debug_all -ntb_opts uvm uvm_phase_quiz.sv -R</code></p>
+    <p><strong>Questa 运行：</strong><code>vlog -sv uvm_phase_quiz.sv && vsim -c -do "run -all; quit" -uvmhome $UVM_HOME test_top</code></p>
+  </div>
+</section>
+
+<!-- ===== UVM 核心组件 ===== -->
+<section class="section" id="uvm-base">
+  <h2 class="section-title"><span class="icon">🧱</span> UVM 核心组件</h2>
+
+  <div class="subsection-title">1. UVM Test</div>
+  <p>Test 是验证环境的入口，负责创建 env 并启动 sequence：</p>
+  <pre><span class="code-header">UVM Test 示例</span><span class="kw">class</span> my_test <span class="kw">extends</span> uvm_test;
+  `uvm_component_utils(my_test)
+
+  my_env      env;
+  my_sequence seq;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    env = my_env::type_id::create(<span class="str">"env"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> end_of_elaboration_phase(uvm_phase phase);
+    uvm_top.print_topology();  <span class="cm">// 打印环境拓扑</span>
+  <span class="kw">endfunction</span>
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    seq = my_sequence::type_id::create(<span class="str">"seq"</span>);
+    phase.raise_objection(<span class="kw">this</span>);
+    seq.start(env.agent.sequencer);
+    phase.drop_objection(<span class="kw">this</span>);
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">2. UVM Environment</div>
+  <p>Env 是验证环境的容器，包含 agent、scoreboard、coverage 等组件：</p>
+  <pre><span class="code-header">UVM Env 示例</span><span class="kw">class</span> my_env <span class="kw">extends</span> uvm_env;
+  `uvm_component_utils(my_env)
+
+  my_agent      agent;
+  my_scoreboard sb;
+  my_coverage   cov;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    agent = my_agent::type_id::create(<span class="str">"agent"</span>, <span class="kw">this</span>);
+    sb    = my_scoreboard::type_id::create(<span class="str">"sb"</span>, <span class="kw">this</span>);
+    cov   = my_coverage::type_id::create(<span class="str">"cov"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> connect_phase(uvm_phase phase);
+    <span class="kw">super</span>.connect_phase(phase);
+    agent.monitor.item_port.connect(sb.analysis_export);
+    agent.monitor.item_port.connect(cov.analysis_export);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">3. UVM Agent</div>
+  <p>Agent 封装了 driver、monitor 和 sequencer：</p>
+  <pre><span class="code-header">UVM Agent 示例</span><span class="kw">class</span> my_agent <span class="kw">extends</span> uvm_agent;
+  `uvm_component_utils(my_agent)
+
+  my_driver     driver;
+  my_monitor    monitor;
+  my_sequencer  sequencer;
+  <span class="kw">virtual</span> ahb_if vif;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    driver    = my_driver::type_id::create(<span class="str">"driver"</span>, <span class="kw">this</span>);
+    monitor   = my_monitor::type_id::create(<span class="str">"monitor"</span>, <span class="kw">this</span>);
+    sequencer = my_sequencer::type_id::create(<span class="str">"sequencer"</span>, <span class="kw">this</span>);
+
+    <span class="kw">if</span> (!uvm_config_db#(<span class="kw">virtual</span> ahb_if)::get(<span class="kw">this</span>, <span class="str">""</span>, <span class="str">"vif"</span>, vif))
+      `uvm_fatal(<span class="str">"NOVIF"</span>, <span class="str">"Virtual interface not set!"</span>)
+    driver.vif = vif;
+    monitor.vif = vif;
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> connect_phase(uvm_phase phase);
+    <span class="kw">super</span>.connect_phase(phase);
+    driver.seq_item_port.connect(sequencer.seq_item_export);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">4. UVM Driver</div>
+  <p>Driver 从 sequencer 获取事务并驱动到 DUT 接口：</p>
+  <pre><span class="code-header">UVM Driver 示例</span><span class="kw">class</span> my_driver <span class="kw">extends</span> uvm_driver#(my_transaction);
+  `uvm_component_utils(my_driver)
+
+  <span class="kw">virtual</span> ahb_if vif;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    <span class="kw">forever begin</span>
+      seq_item_port.get_next_item(req);
+      drive_transaction(req);
+      seq_item_port.item_done();
+    <span class="kw">end</span>
+  <span class="kw">endtask</span>
+
+  <span class="kw">task</span> drive_transaction(my_transaction tx);
+    @(<span class="kw">posedge</span> vif.clk);
+    vif.haddr  <= tx.addr;
+    vif.hwdata <= tx.data;
+    vif.hwrite <= tx.rw;
+    vif.htrans <= <span class="num">2</span>'b10;  <span class="cm">// NONSEQ</span>
+    @(<span class="kw">posedge</span> vif.clk);
+    vif.htrans <= <span class="num">2</span>'b00;  <span class="cm">// IDLE</span>
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">5. UVM Monitor</div>
+  <p>Monitor 监测 DUT 接口上的活动并发送事务到 scoreboard：</p>
+  <pre><span class="code-header">UVM Monitor 示例</span><span class="kw">class</span> my_monitor <span class="kw">extends</span> uvm_monitor;
+  `uvm_component_utils(my_monitor)
+
+  <span class="kw">virtual</span> ahb_if vif;
+  uvm_analysis_port#(my_transaction) item_port;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    item_port = <span class="kw">new</span>(<span class="str">"item_port"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    <span class="kw">forever begin</span>
+      @(<span class="kw">posedge</span> vif.clk);
+      <span class="kw">if</span> (vif.htrans == <span class="num">2</span>'b10) <span class="kw">begin</span>
+        my_transaction tx = my_transaction::type_id::create(<span class="str">"tx"</span>);
+        tx.addr = vif.haddr;
+        tx.data = vif.hwrite ? vif.hwdata : vif.hrdata;
+        tx.rw   = vif.hwrite;
+        item_port.write(tx);
+      <span class="kw">end</span>
+    <span class="kw">end</span>
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+  <!-- 思考题 -->
+  <div class="quiz-box">
+    <div class="quiz-q">思考 1：UVM Driver 和 Monitor 都操作 DUT 接口，它们的职责划分是什么？为什么需要将它们分开？</div>
+    <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+    <div class="quiz-a">
+      <p><strong>答：</strong></p>
+      <ul>
+        <li><strong>Driver：</strong>主动驱动——将事务（transaction）转换为接口上的时序波形（如拉高地址、数据、控制信号），是"写入"方。</li>
+        <li><strong>Monitor：</strong>被动监测——采样接口上的信号并还原为事务，不做驱动，是"读取"方。</li>
+      </ul>
+      <p><strong>分开的原因：</strong></p>
+      <ul>
+        <li><strong>职责单一：</strong>Driver 只负责驱动，Monitor 只负责采样，各自逻辑清晰，便于维护。</li>
+        <li><strong>可复用性：</strong>在 passive agent（只观察不驱动）中只需要 Monitor 不需要 Driver。</li>
+        <li><strong>独立验证：</strong>Scoreboard 通过 Monitor 收集 DUT 的实际输出和参考模型输出进行比对，与 Driver 完全解耦。</li>
+        <li><strong>覆盖率收集：</strong>Coverage 组件通常挂接在 Monitor 的分析端口上，与驱动逻辑无关。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="quiz-box">
+    <div class="quiz-q">思考 2：UVM Agent 的 active 模式和 passive 模式有什么区别？分别在什么场景下使用？</div>
+    <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+    <div class="quiz-a">
+      <p><strong>答：</strong></p>
+      <table>
+        <tr><th>特性</th><th>Active 模式（默认）</th><th>Passive 模式</th></tr>
+        <tr><td>Driver</td><td>存在，驱动激励</td><td>不存在</td></tr>
+        <tr><td>Sequencer</td><td>存在</td><td>不存在</td></tr>
+        <tr><td>Monitor</td><td>存在</td><td>存在</td></tr>
+        <tr><td>用途</td><td>完整验证环境，主动产生激励</td><td>只观察总线流量，不产生激励</td></tr>
+      </table>
+      <p><strong>场景：</strong></p>
+      <ul>
+        <li><strong>Active：</strong>当本 Agent 负责驱动 DUT 时使用，如 AHB master agent、APB master agent。</li>
+        <li><strong>Passive：</strong>当只需要监听总线上的流量时使用，如 AHB slave monitor、总线分析器。</li>
+      </ul>
+      <p>配置方式：<code>set_agent_is_active(UVM_PASSIVE);</code> 或在 build_phase 中通过 <code>get_is_active()</code> 判断。</p>
+    </div>
+  </div>
+
+  <!-- 检测小脚本 -->
+  <div class="check-script">
+    <div class="check-script-title">🔍 检测脚本：UVM Agent Active/Passive 模式切换</div>
+    <p>以下代码展示如何根据 is_active 参数动态创建 Driver 或仅保留 Monitor：</p>
+    <pre><span class="code-header">uvm_agent_quiz.sv</span><span class="kw">class</span> my_agent <span class="kw">extends</span> uvm_agent;
+  `uvm_component_utils(my_agent)
+  my_driver    d0;
+  my_monitor   m0;
+  uvm_sequencer#(my_transaction) sqr;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    m0 = my_monitor::type_id::create(<span class="str">"m0"</span>, <span class="kw">this</span>);
+    <span class="kw">if</span> (get_is_active() == UVM_ACTIVE) <span class="kw">begin</span>
+      d0  = my_driver::type_id::create(<span class="str">"d0"</span>, <span class="kw">this</span>);
+      sqr = uvm_sequencer#(my_transaction)::type_id::create(<span class="str">"sqr"</span>, <span class="kw">this</span>);
+    <span class="kw">end</span>
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> connect_phase(uvm_phase phase);
+    <span class="kw">if</span> (get_is_active() == UVM_ACTIVE) <span class="kw">begin</span>
+      d0.seq_item_port.connect(sqr.seq_item_export);
+    <span class="kw">end</span>
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+    <p><strong>思考：</strong>为什么在 Passive 模式下仍然要创建 Monitor？如果连 Monitor 都不创建，Agent 还有什么意义？</p>
+    <p><strong>提示：</strong>考虑覆盖率收集和 scoreboard 比对的需求。</p>
+  </div>
+</section>
+
+<!-- ===== UVM Sequence ===== -->
+<section class="section" id="uvm-sequence">
+  <h2 class="section-title"><span class="icon">📋</span> UVM Sequence 机制</h2>
+
+  <p>Sequence 是 UVM 中生成测试激励的核心机制。一个 Sequence 包含多个 transaction 项，通过 sequencer 发送给 driver。</p>
+
+  <div class="subsection-title">1. Transaction 与 Sequence Item</div>
+  <pre><span class="code-header">Transaction 定义</span><span class="kw">class</span> my_transaction <span class="kw">extends</span> uvm_sequence_item;
+  `uvm_object_utils(my_transaction)
+
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] addr;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] data;
+  <span class="kw">rand</span> <span class="kw">bit</span>         rw;     <span class="cm">// 0=读, 1=写</span>
+
+  <span class="kw">constraint</span> c_addr { addr inside {[<span class="num">0</span>:<span class="num">16</span>'hFFFF]}; }
+  <span class="kw">constraint</span> c_data { data != <span class="str">'0</span>; }
+
+  <span class="kw">function</span> <span class="kw">void</span> display();
+    `uvm_info(<span class="str">"TRANS"</span>, $sformatf(<span class="str">"addr=%h data=%h rw=%0d"</span>, addr, data, rw), UVM_MEDIUM)
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">2. 基本 Sequence</div>
+  <pre><span class="code-header">Sequence 定义与使用</span><span class="kw">class</span> my_sequence <span class="kw">extends</span> uvm_sequence#(my_transaction);
+  `uvm_object_utils(my_sequence)
+
+  <span class="kw">task</span> body();
+    <span class="kw">repeat</span> (<span class="num">10</span>) <span class="kw">begin</span>
+      req = my_transaction::type_id::create(<span class="str">"req"</span>);
+      start_item(req);
+      <span class="kw">assert</span>(req.randomize());
+      finish_item(req);
+    <span class="kw">end</span>
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">3. Sequence 高级用法</div>
+  <pre><span class="code-header">嵌套 Sequence 与仲裁</span><span class="cm">// 写序列</span>
+<span class="kw">class</span> write_sequence <span class="kw">extends</span> uvm_sequence#(my_transaction);
+  `uvm_object_utils(write_sequence)
+
+  <span class="kw">task</span> body();
+    req = my_transaction::type_id::create(<span class="str">"req"</span>);
+    start_item(req);
+    <span class="kw">assert</span>(req.randomize() <span class="kw">with</span> { rw == <span class="num">1</span>; });
+    finish_item(req);
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span>
+
+<span class="cm">// 读序列</span>
+<span class="kw">class</span> read_sequence <span class="kw">extends</span> uvm_sequence#(my_transaction);
+  `uvm_object_utils(read_sequence)
+
+  <span class="kw">task</span> body();
+    req = my_transaction::type_id::create(<span class="str">"req"</span>);
+    start_item(req);
+    <span class="kw">assert</span>(req.randomize() <span class="kw">with</span> { rw == <span class="num">0</span>; addr < <span class="num">16</span>'h100; });
+    finish_item(req);
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span>
+
+<span class="cm">// 主序列 - 嵌套调用子序列</span>
+<span class="kw">class</span> master_sequence <span class="kw">extends</span> uvm_sequence#(my_transaction);
+  `uvm_object_utils(master_sequence)
+
+  <span class="kw">task</span> body();
+    write_sequence wr_seq;
+    read_sequence  rd_seq;
+
+    <span class="cm">// 执行 5 次写操作</span>
+    <span class="kw">repeat</span> (<span class="num">5</span>) <span class="kw">begin</span>
+      wr_seq = write_sequence::type_id::create(<span class="str">"wr_seq"</span>);
+      wr_seq.start(m_sequencer);
+    <span class="kw">end</span>
+
+    <span class="cm">// 执行 3 次读操作</span>
+    <span class="kw">repeat</span> (<span class="num">3</span>) <span class="kw">begin</span>
+      rd_seq = read_sequence::type_id::create(<span class="str">"rd_seq"</span>);
+      rd_seq.start(m_sequencer);
+    <span class="kw">end</span>
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">4. Sequence 的 objection 机制</div>
+  <p>UVM 通过 objection 机制控制仿真的启动和停止。当所有 objection 都被撤销时，仿真结束：</p>
+  <pre><span class="code-header">Objection 使用</span><span class="kw">class</span> demo_test <span class="kw">extends</span> uvm_test;
+  `uvm_component_utils(demo_test)
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    my_sequence seq;
+
+    <span class="cm">// 提出 objection，阻止仿真结束</span>
+    phase.raise_objection(<span class="kw">this</span>);
+
+    seq = my_sequence::type_id::create(<span class="str">"seq"</span>);
+    seq.start(env.agent.sequencer);
+
+    <span class="cm">// 撤销 objection，允许仿真结束</span>
+    phase.drop_objection(<span class="kw">this</span>);
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+  <!-- 思考题 -->
+  <div class="quiz-box">
+    <div class="quiz-q">思考 1：UVM 中为什么要使用 objection 机制？如果不使用 raise_objection / drop_objection，仿真会怎样？</div>
+    <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+    <div class="quiz-a">
+      <p><strong>答：</strong></p>
+      <p>UVM objection 机制用于控制仿真的<strong>启动和结束时机</strong>：</p>
+      <ul>
+        <li><strong>作用：</strong>当所有组件都 drop 了 objection 后，UVM 才会结束 run_phase 并进入后续的 check / report phase。</li>
+        <li><strong>不使用的后果：</strong>如果不 raise objection，run_phase 会立即结束（因为没有任何东西"阻止"它结束），sequence 还没开始发送事务仿真就退出了，导致没有任何激励被驱动。</li>
+      </ul>
+      <p><strong>典型模式：</strong></p>
+      <pre><span class="code-header">Objection 标准用法</span><span class="kw">task</span> run_phase(uvm_phase phase);
+  phase.raise_objection(<span class="kw">this</span>);    <span class="cm">// 阻止结束</span>
+  seq.start(sequencer);             <span class="cm">// 发送激励</span>
+  #<span class="num">100</span>;                            <span class="cm">// 等待足够时间</span>
+  phase.drop_objection(<span class="kw">this</span>);     <span class="cm">// 允许结束</span>
+<span class="kw">endtask</span></pre>
+      <p><strong>注意：</strong>raise 和 drop 必须成对出现，否则仿真永远不会结束（timeout 后强制退出）。</p>
+    </div>
+  </div>
+
+  <div class="quiz-box">
+    <div class="quiz-q">思考 2：Sequence 的 <code>start()</code> 方法和 <code>default_sequence</code> 配置方式有什么区别？各有什么适用场景？</div>
+    <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+    <div class="quiz-a">
+      <p><strong>答：</strong></p>
+      <table>
+        <tr><th>方式</th><th>语法</th><th>适用场景</th></tr>
+        <tr><td><code>seq.start(sequencer)</code></td><td>在 test 的 run_phase 中手动启动</td><td>需要精确控制多个 sequence 的执行顺序</td></tr>
+        <tr><td><code>uvm_config_db::set(...)</code><br>设置 default_sequence</td><td>在 test 的 build_phase 中配置</td><td>只需一个 sequence 自动运行，简洁方便</td></tr>
+      </table>
+      <p><strong>详细说明：</strong></p>
+      <ul>
+        <li><code>seq.start(sequencer)</code>：灵活，可以在一个 test 中依次启动多个 sequence（如先写后读），也可以在 sequence 之间插入延迟或条件判断。</li>
+        <li><code>default_sequence</code>：配置后 sequencer 在 run_phase 自动启动该 sequence，适合单一激励场景，代码更简洁。</li>
+      </ul>
+      <pre><span class="code-header">default_sequence 配置方式</span><span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+  <span class="kw">super</span>.build_phase(phase);
+  uvm_config_db#(uvm_object_wrapper)::set(
+    <span class="kw">this</span>, <span class="str">"env.agent.sequencer.run_phase"</span>,
+    <span class="str">"default_sequence"</span>,
+    my_sequence::type_id::<span class="kw">get</span>()
+  );
+<span class="kw">endfunction</span></pre>
+    </div>
+  </div>
+
+  <!-- 检测小脚本 -->
+  <div class="check-script">
+    <div class="check-script-title">🔍 检测脚本：Objection 机制观察</div>
+    <p>以下代码故意省略了 drop_objection，观察仿真行为（会超时）：</p>
+    <pre><span class="code-header">uvm_obj_quiz.sv</span><span class="kw">import</span> uvm_pkg::*;
+<span class="str">`include "uvm_macros.svh"</span>
+
+<span class="kw">class</span> simple_test <span class="kw">extends</span> uvm_test;
+  <span class="str">`uvm_component_utils</span>(simple_test)
+
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">string</span> name, uvm_component parent);
+    <span class="kw">super</span>.new(name, parent);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    phase.raise_objection(<span class="kw">this</span>);
+    `uvm_info(<span class="str">"OBJ"</span>, <span class="str">"Objection raised, doing work..."</span>, UVM_LOW)
+    #<span class="num">10</span>;
+    `uvm_info(<span class="str">"OBJ"</span>, <span class="str">"Work done, but forgot to drop objection!"</span>, UVM_LOW)
+    <span class="cm">// 故意注释掉: phase.drop_objection(this);</span>
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span>
+
+<span class="kw">module</span> top;
+  <span class="kw">initial begin</span>
+    run_test(<span class="str">"simple_test"</span>);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+    <p><strong>预期结果：</strong>仿真会一直运行直到 UVM timeout（默认 9200 秒）后强制退出，并打印 "Objection raised" 消息但不会进入 report_phase。</p>
+    <p><strong>修正方法：</strong>在 <code>#10;</code> 之后加上 <code>phase.drop_objection(this);</code>。</p>
+    <p><strong>VCS 运行：</strong><code>vcs -sverilog -debug_all -ntb_opts uvm uvm_obj_quiz.sv -R</code></p>
+    <p><strong>Questa 运行：</strong><code>vlog -sv uvm_obj_quiz.sv && vsim -c -do "run -all; quit" -uvmhome $UVM_HOME simple_test</code></p>
+  </div>
+</section>
+
+<!-- ===== UVM 进阶 & 覆盖率 ===== -->
+<section class="section" id="uvm-adv">
+  <h2 class="section-title"><span class="icon">📊</span> UVM 进阶 &amp; 覆盖率</h2>
+
+  <div class="subsection-title">1. uvm_config_db 配置机制</div>
+  <p>UVM 使用 <code>uvm_config_db</code> 在组件间传递配置参数和 virtual interface：</p>
+  <pre><span class="code-header">uvm_config_db 使用</span><span class="cm">// 在 test 中设置配置</span>
+<span class="kw">class</span> config_test <span class="kw">extends</span> uvm_test;
+  <span class="kw">virtual</span> ahb_if vif;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+
+    <span class="cm">// 设置 virtual interface</span>
+    uvm_config_db#(<span class="kw">virtual</span> ahb_if)::set(<span class="kw">this</span>, <span class="str">"env.agent.*"</span>, <span class="str">"vif"</span>, vif);
+
+    <span class="cm">// 设置 int 配置</span>
+    uvm_config_db#(<span class="kw">int</span>)::set(<span class="kw">this</span>, <span class="str">"env.agent"</span>, <span class="str">"has_coverage"</span>, <span class="num">1</span>);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="cm">// 在 agent 中获取配置</span>
+<span class="kw">class</span> my_agent <span class="kw">extends</span> uvm_agent;
+  <span class="kw">int</span> has_coverage;
+  <span class="kw">virtual</span> ahb_if vif;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+
+    <span class="kw">if</span> (!uvm_config_db#(<span class="kw">virtual</span> ahb_if)::get(<span class="kw">this</span>, <span class="str">""</span>, <span class="str">"vif"</span>, vif))
+      `uvm_fatal(<span class="str">"NOVIF"</span>, <span class="str">"vif not set!"</span>)
+
+    <span class="kw">void</span>'(uvm_config_db#(<span class="kw">int</span>)::get(<span class="kw">this</span>, <span class="str">""</span>, <span class="str">"has_coverage"</span>, has_coverage));
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">2. UVM Scoreboard</div>
+  <p>Scoreboard 用于比对 DUT 输出与预期结果：</p>
+  <pre><span class="code-header">Scoreboard 示例</span><span class="kw">class</span> my_scoreboard <span class="kw">extends</span> uvm_scoreboard;
+  `uvm_component_utils(my_scoreboard)
+
+  uvm_analysis_imp#(my_transaction, my_scoreboard) analysis_export;
+  <span class="kw">int</span> match_count, mismatch_count;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    analysis_export = <span class="kw">new</span>(<span class="str">"analysis_export"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> write(my_transaction tx);
+    my_transaction expected = get_expected(tx.addr);
+
+    <span class="kw">if</span> (tx.data == expected.data) <span class="kw">begin</span>
+      match_count++;
+      `uvm_info(<span class="str">"SCORE"</span>, <span class="str">"MATCH!"</span>, UVM_MEDIUM)
+    <span class="kw">end</span> <span class="kw">else begin</span>
+      mismatch_count++;
+      `uvm_error(<span class="str">"SCORE"</span>, $sformatf(<span class="str">"MISMATCH: got=%h exp=%h"</span>, tx.data, expected.data))
+    <span class="kw">end</span>
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> report_phase(uvm_phase phase);
+    `uvm_info(<span class="str">"SCORE"</span>, $sformatf(<span class="str">"Matches=%0d, Mismatches=%0d"</span>, match_count, mismatch_count), UVM_LOW)
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">3. 覆盖率收集</div>
+  <p>UVM 中使用 covergroup 收集功能覆盖率和交叉覆盖率：</p>
+  <pre><span class="code-header">覆盖率收集示例</span><span class="kw">class</span> my_coverage <span class="kw">extends</span> uvm_subscriber#(my_transaction);
+  `uvm_component_utils(my_coverage)
+
+  <span class="kw">covergroup</span> cg_transaction <span class="kw">with function sample</span>(my_transaction tx);
+    <span class="cm">// 地址覆盖点</span>
+    cp_addr: <span class="kw">coverpoint</span> tx.addr {
+      bins low    = {[<span class="num">0</span>:<span class="num">16</span>'h00FF]};
+      bins mid    = {[<span class="num">16</span>'h0100:<span class="num">16</span>'h0FFF]};
+      bins high   = {[<span class="num">16</span>'h1000:<span class="num">16</span>'hFFFF]};
+      bins zero   = {<span class="num">16</span>'h0000};
+    }
+
+    <span class="cm">// 读写覆盖点</span>
+    cp_rw: <span class="kw">coverpoint</span> tx.rw;
+
+    <span class="cm">// 交叉覆盖率</span>
+    cross_addr_rw: <span class="kw">cross</span> cp_addr, cp_rw;
+  <span class="kw">endgroup</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    cg_transaction = <span class="kw">new</span>();
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> write(my_transaction t);
+    cg_transaction.sample(t);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">4. UVM Factory Override 机制</div>
+  <p>Factory 允许在不修改原有代码的情况下替换组件类型：</p>
+  <pre><span class="code-header">Factory Override 示例</span><span class="cm">// 原始 driver</span>
+<span class="kw">class</span> base_driver <span class="kw">extends</span> uvm_driver#(my_transaction);
+  `uvm_component_utils(base_driver)
+  <span class="cm">// ...</span>
+<span class="kw">endclass</span>
+
+<span class="cm">// 扩展 driver (增加错误注入)</span>
+<span class="kw">class</span> err_inject_driver <span class="kw">extends</span> base_driver;
+  `uvm_component_utils(err_inject_driver)
+
+  <span class="kw">task</span> drive_transaction(my_transaction tx);
+    <span class="cm">// 每 10 个事务注入一次地址错误</span>
+    <span class="kw">if</span> ($urandom_range(<span class="num">9</span>) == <span class="num">0</span>)
+      tx.addr = $urandom();  <span class="cm">// 随机地址 (可能非法)</span>
+    <span class="kw">super</span>.drive_transaction(tx);
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span>
+
+<span class="cm">// 在 test 中 override</span>
+<span class="kw">class</span> err_test <span class="kw">extends</span> uvm_test;
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    <span class="cm">// 用 err_inject_driver 替换 base_driver</span>
+    set_type_override_by_type(base_driver::get_type(), err_inject_driver::get_type());
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+  <div class="subsection-title">5. UVM 消息报告</div>
+  <table>
+    <tr><th>宏</th><th>严重级别</th><th>说明</th></tr>
+    <tr><td><code>`uvm_info(ID, MSG, VERBOSITY)</code></td><td>UVM_INFO</td><td>信息性消息</td></tr>
+    <tr><td><code>`uvm_warning(ID, MSG)</code></td><td>UVM_WARNING</td><td>警告，不影响仿真</td></tr>
+    <tr><td><code>`uvm_error(ID, MSG)</code></td><td>UVM_ERROR</td><td>错误，仿真继续</td></tr>
+    <tr><td><code>`uvm_fatal(ID, MSG)</code></td><td>UVM_FATAL</td><td>致命错误，仿真终止</td></tr>
+  </table>
+
+  <!-- 思考题 -->
+  <div class="quiz-box">
+    <div class="quiz-q">思考 1：功能覆盖率（functional coverage）和代码覆盖率（code coverage）有什么区别？为什么功能覆盖率更重要？</div>
+    <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+    <div class="quiz-a">
+      <p><strong>答：</strong></p>
+      <table>
+        <tr><th>类型</th><th>衡量内容</th><th>自动收集</th><th>局限性</th></tr>
+        <tr><td>代码覆盖率</td><td>代码执行了多少行、分支、条件、翻转</td><td>是（工具自动）</td><td>代码跑过了不代表功能验证了</td></tr>
+        <tr><td>功能覆盖率</td><td>设计规范中定义的功能点是否被覆盖</td><td>否（需手动定义 covergroup）</td><td>需要验证工程师根据规范编写</td></tr>
+      </table>
+      <p><strong>为什么功能覆盖率更重要：</strong></p>
+      <ul>
+        <li>代码覆盖率 100% 只能说明所有代码都执行过，但不能保证所有功能场景都被验证过（例如：一个加法器所有代码都执行了，但可能没测到溢出场景）。</li>
+        <li>功能覆盖率直接对应验证计划（verification plan）中的功能点，是衡量验证完备性的真正指标。</li>
+        <li>实践中通常以功能覆盖率达到 100% 作为验证结束的主要标准，代码覆盖率作为辅助参考。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="quiz-box">
+    <div class="quiz-q">思考 2：uvm_config_db 的 <code>set</code> 和 <code>get</code> 是如何通过路径匹配的？如果在 Agent 中 get 不到 Test 中 set 的值，可能是什么原因？</div>
+    <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+    <div class="quiz-a">
+      <p><strong>答：</strong></p>
+      <p>uvm_config_db 使用<strong>层次路径</strong>进行匹配：</p>
+      <ul>
+        <li><code>set</code> 和 <code>get</code> 都需要指定一个 <strong>context</strong>（通常是 <code>this</code>）和一个 <strong>目标路径</strong>（字符串）。</li>
+        <li>UVM 会从 context 的层次路径 + 目标路径拼接出完整的配置路径。</li>
+        <li><code>get</code> 时 UVM 会从当前组件向上遍历层次树查找匹配的 <code>set</code>。</li>
+      </ul>
+      <p><strong>get 不到的常见原因：</strong></p>
+      <ol>
+        <li><strong>路径不匹配：</strong>set 和 get 的路径字符串不一致（如大小写错误、拼写错误）。</li>
+        <li><strong>类型不匹配：</strong>set 和 get 的模板参数类型不一致（如 <code>uvm_config_db#(virtual ahb_if)</code> vs <code>uvm_config_db#(ahb_if)</code>）。</li>
+        <li><strong>时序问题：</strong>在 build_phase 中，如果父组件的 build 在子组件之后执行，子组件 get 时父组件还没 set。</li>
+        <li><strong>上下文错误：</strong>set 时使用了错误的 context 组件，导致路径计算错误。</li>
+      </ol>
+      <pre><span class="code-header">config_db 调试技巧</span><span class="cm">// 启用 UVM 调试信息，查看 config_db 操作</span>
+<span class="kw">initial begin</span>
+  uvm_config_db_options::turn_on_tracing();
+<span class="kw">end</span>
+
+<span class="cm">// 或通过命令行参数</span>
+<span class="cm">// +UVM_CONFIG_DB_TRACE</span></pre>
+      <p>使用 <code>+UVM_CONFIG_DB_TRACE</code> 命令行参数可以打印所有 config_db 操作，帮助定位问题。</p>
+    </div>
+  </div>
+
+  <!-- 检测小脚本 -->
+  <div class="check-script">
+    <div class="check-script-title">🔍 检测脚本：uvm_config_db 路径匹配练习</div>
+    <p>以下代码展示正确的 config_db 路径配置方式，观察不同路径设置的效果：</p>
+    <pre><span class="code-header">uvm_config_quiz.sv</span><span class="kw">import</span> uvm_pkg::*;
+<span class="str">`include "uvm_macros.svh"</span>
+
+<span class="kw">interface</span> my_if;
+  <span class="kw">logic</span> clk;
+<span class="kw">endinterface</span>
+
+<span class="kw">class</span> my_driver <span class="kw">extends</span> uvm_driver;
+  <span class="str">`uvm_component_utils</span>(my_driver)
+  my_if vif;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    <span class="cm">// 尝试从 config_db 获取 virtual interface</span>
+    <span class="kw">if</span> (!uvm_config_db#(<span class="kw">virtual</span> my_if)::get(<span class="kw">this</span>, <span class="str">""</span>, <span class="str">"vif"</span>, vif))
+      `uvm_error(<span class="str">"CFG"</span>, <span class="str">"vif not found in config_db!"</span>)
+    <span class="kw">else</span>
+      `uvm_info(<span class="str">"CFG"</span>, <span class="str">"vif found successfully!"</span>, UVM_LOW)
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> my_test <span class="kw">extends</span> uvm_test;
+  <span class="str">`uvm_component_utils</span>(my_test)
+  my_driver d0;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    d0 = my_driver::type_id::create(<span class="str">"d0"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">module</span> top;
+  my_if mif();
+  <span class="kw">initial begin</span>
+    <span class="cm">// 在 run_test 之前设置 config_db</span>
+    uvm_config_db#(<span class="kw">virtual</span> my_if)::set(<span class="kw">null</span>, <span class="str">"uvm_test_top.d0"</span>, <span class="str">"vif"</span>, mif);
+    run_test(<span class="str">"my_test"</span>);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+    <p><strong>练习：</strong>如果将 set 的路径改为 <code>"uvm_test_top.d0.vif"</code>（多了一层），my_driver 还能 get 到吗？为什么？</p>
+    <p><strong>答案：</strong>不能。因为 set 的路径是相对于 context 的层次路径，而 get 时的第二个参数是 <code>""</code>（当前组件），第三个参数是 <code>"vif"</code>。实际匹配的是组件名 <code>d0</code> 下的 <code>vif</code> 字段，而不是路径 <code>d0.vif</code>。</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--                       实 验 篇                               -->
+<!-- ============================================================ -->
+
+<section class="section" style="margin-top: 60px; padding-top: 20px; border-top: 3px solid #38bdf8;">
+  <h2 class="section-title" style="font-size: 1.8rem;"><span class="icon">🔬</span> 实验篇</h2>
+  <p style="font-size: 1.05rem; margin-bottom: 24px;">以下实验基于 <strong>原生 Ubuntu 操作系统</strong>，使用 Synopsys VCS 或 Mentor Questa/ModelSim 仿真器。每个实验包含：学习目标、实验讲义、操作步骤和完整代码。</p>
+
+  <div class="info-box warn"><strong>环境准备：</strong>请确保 Ubuntu 上已安装 VCS 或 Questa 仿真工具，并配置好 <code>PATH</code> 环境变量。建议使用 <code>bash</code> 终端操作。</div>
+</section>
+
+<!-- ===== 实验1 ===== -->
+<section class="section" id="lab1">
+  <div class="lab-card">
+    <h3><span class="lab-num">1</span> Interface 练习</h3>
+    <div class="lab-meta">
+      <span>📂 <strong>对应课件:</strong> 课堂练习4-interface.pdf</span>
+      <span class="tag sv">SV</span>
+      <span class="tag assert">Interface</span>
+    </div>
+
+    <div class="subsection-title">🎯 学习目标</div>
+    <ul>
+      <li>理解 interface 的概念和作用</li>
+      <li>掌握 interface 中 modport、clocking 的使用</li>
+      <li>学会在 testbench 中使用 virtual interface</li>
+      <li>理解 interface 如何简化模块间连接</li>
+    </ul>
+
+    <div class="subsection-title">📖 实验讲义</div>
+    <p>Interface 是 SystemVerilog 中用于封装信号的重要特性。它将一组相关的信号（如地址总线、数据总线、控制信号）封装在一起，使得模块间的连接更加简洁和可维护。</p>
+    <p>在本实验中，我们将创建一个简单的 AHB-like 接口，包含地址、数据、读写控制等信号。然后编写 master 和 slave 模块通过该接口通信，并在 testbench 中使用 virtual interface 来驱动和监测信号。</p>
+
+    <p><strong>关键概念：</strong></p>
+    <ul>
+      <li><strong>Interface 定义：</strong>使用 <code>interface ... endinterface</code> 关键字</li>
+      <li><strong>Modport：</strong>定义不同模块视角的端口方向 (master/slave)</li>
+      <li><strong>Clocking block：</strong>定义时序关系，用于同步驱动和采样</li>
+      <li><strong>Virtual interface：</strong>在类中使用的 interface 句柄，实现层次化访问</li>
+    </ul>
+
+    <div class="subsection-title">📝 操作步骤</div>
+    <ol>
+      <li>创建实验目录：<code>mkdir -p ~/sv_lab/lab1 &amp;&amp; cd ~/sv_lab/lab1</code></li>
+      <li>编写 Interface 定义文件 <code>ahb_if.sv</code></li>
+      <li>编写 Master 模块 <code>ahb_master.sv</code></li>
+      <li>编写 Slave 模块 <code>ahb_slave.sv</code></li>
+      <li>编写 Testbench <code>testbench.sv</code></li>
+      <li>编写仿真脚本 <code>run.do</code> (Questa) 或 <code>run.sh</code> (VCS)</li>
+      <li>运行仿真并观察波形</li>
+    </ol>
+
+    <div class="subsection-title">💻 完整代码</div>
+
+    <p><strong>ahb_if.sv - Interface 定义</strong></p>
+    <pre><span class="code-header">ahb_if.sv</span><span class="kw">interface</span> ahb_if (<span class="kw">input</span> <span class="kw">logic</span> clk, <span class="kw">input</span> <span class="kw">logic</span> rst_n);
+  <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] haddr;
+  <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] hwdata;
+  <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] hrdata;
+  <span class="kw">logic</span>         hwrite;
+  <span class="kw">logic</span>         hready;
+  <span class="kw">logic</span> [<span class="num">1</span>:<span class="num">0</span>]  htrans;
+  <span class="kw">logic</span>         hresp;
+
+  <span class="kw">modport</span> master (
+    <span class="kw">output</span> haddr, hwdata, hwrite, htrans,
+    <span class="kw">input</span>  hrdata, hready, hresp
+  );
+
+  <span class="kw">modport</span> slave (
+    <span class="kw">input</span>  haddr, hwdata, hwrite, htrans,
+    <span class="kw">output</span> hrdata, hready, hresp
+  );
+
+  <span class="kw">clocking</span> cb @(<span class="kw">posedge</span> clk);
+    <span class="kw">default input</span> #<span class="num">1</span> <span class="kw">output</span> #<span class="num">1</span>;
+    <span class="kw">output</span> haddr, hwdata, hwrite, htrans;
+    <span class="kw">input</span>  hrdata, hready, hresp;
+  <span class="kw">endclocking</span>
+<span class="kw">endinterface</span></pre>
+
+    <p><strong>ahb_master.sv - Master 模块</strong></p>
+    <pre><span class="code-header">ahb_master.sv</span><span class="kw">module</span> ahb_master (ahb_if.master bus);
+
+  <span class="kw">typedef enum</span> {IDLE, NONSEQ, SEQ} state_t;
+  state_t state;
+
+  <span class="kw">always_ff @</span>(<span class="kw">posedge</span> bus.clk <span class="kw">or</span> <span class="kw">negedge</span> bus.rst_n) <span class="kw">begin</span>
+    <span class="kw">if</span> (!bus.rst_n) <span class="kw">begin</span>
+      bus.haddr  <= <span class="str">'0</span>;
+      bus.hwdata <= <span class="str">'0</span>;
+      bus.hwrite <= <span class="str">'0</span>;
+      bus.htrans <= <span class="num">2</span>'b00;
+      state <= IDLE;
+    <span class="kw">end</span> <span class="kw">else begin</span>
+      <span class="kw">case</span> (state)
+        IDLE: <span class="kw">begin</span>
+          <span class="kw">if</span> (bus.hready) <span class="kw">begin</span>
+            bus.haddr  <= <span class="num">32</span>'hA000_0000;
+            bus.hwdata <= <span class="num">32</span>'h1234_5678;
+            bus.hwrite <= <span class="num">1</span>'b1;
+            bus.htrans <= <span class="num">2</span>'b10;  <span class="cm">// NONSEQ</span>
+            state <= NONSEQ;
+          <span class="kw">end</span>
+        <span class="kw">end</span>
+
+        NONSEQ: <span class="kw">begin</span>
+          <span class="kw">if</span> (bus.hready) <span class="kw">begin</span>
+            bus.htrans <= <span class="num">2</span>'b00;  <span class="cm">// IDLE</span>
+            state <= IDLE;
+          <span class="kw">end</span>
+        <span class="kw">end</span>
+      <span class="kw">endcase</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+    <p><strong>ahb_slave.sv - Slave 模块</strong></p>
+    <pre><span class="code-header">ahb_slave.sv</span><span class="kw">module</span> ahb_slave (ahb_if.slave bus);
+
+  <span class="kw">always_ff @</span>(<span class="kw">posedge</span> bus.clk <span class="kw">or</span> <span class="kw">negedge</span> bus.rst_n) <span class="kw">begin</span>
+    <span class="kw">if</span> (!bus.rst_n) <span class="kw">begin</span>
+      bus.hrdata <= <span class="str">'0</span>;
+      bus.hready <= <span class="num">1</span>'b1;
+      bus.hresp  <= <span class="num">1</span>'b0;
+    <span class="kw">end</span> <span class="kw">else begin</span>
+      <span class="kw">if</span> (bus.htrans == <span class="num">2</span>'b10) <span class="kw">begin</span>
+        <span class="kw">if</span> (bus.hwrite) <span class="kw">begin</span>
+          $display(<span class="str">"Slave: Write addr=%h data=%h"</span>, bus.haddr, bus.hwdata);
+          bus.hready <= <span class="num">1</span>'b1;
+        <span class="kw">end</span> <span class="kw">else begin</span>
+          bus.hrdata <= <span class="num">32</span>'hDEAD_BEEF;
+          $display(<span class="str">"Slave: Read addr=%h data=%h"</span>, bus.haddr, bus.hrdata);
+          bus.hready <= <span class="num">1</span>'b1;
+        <span class="kw">end</span>
+      <span class="kw">end</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+    <p><strong>testbench.sv - Testbench</strong></p>
+    <pre><span class="code-header">testbench.sv</span><span class="kw">module</span> testbench;
+  <span class="kw">logic</span> clk, rst_n;
+
+  <span class="cm">// 时钟生成</span>
+  <span class="kw">initial begin</span>
+    clk = <span class="num">0</span>;
+    <span class="kw">forever</span> #<span class="num">5</span> clk = ~clk;
+  <span class="kw">end</span>
+
+  <span class="cm">// 复位</span>
+  <span class="kw">initial begin</span>
+    rst_n = <span class="num">0</span>;
+    #<span class="num">20</span> rst_n = <span class="num">1</span>;
+  <span class="kw">end</span>
+
+  <span class="cm">// 实例化 Interface</span>
+  ahb_if bus_if (clk, rst_n);
+
+  <span class="cm">// 实例化 DUT</span>
+  ahb_master u_master (bus_if.master);
+  ahb_slave  u_slave  (bus_if.slave);
+
+  <span class="cm">// 波形 dump</span>
+  <span class="kw">initial begin</span>
+    $dumpfile(<span class="str">"wave.vcd"</span>);
+    $dumpvars(<span class="num">0</span>, testbench);
+  <span class="kw">end</span>
+
+  <span class="cm">// 结束仿真</span>
+  <span class="kw">initial begin</span>
+    #<span class="num">100</span> $finish;
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+    <p><strong>run.do - Questa 仿真脚本</strong></p>
+    <pre><span class="code-header">run.do (Questa)</span><span class="cm"># 编译所有文件</span>
+vlog *.sv
+
+<span class="cm"># 启动仿真</span>
+vsim -voptargs=+acc work.testbench
+
+<span class="cm"># 添加波形</span>
+log -r /*
+add wave -r *
+
+<span class="cm"># 运行</span>
+run 100ns</pre>
+
+    <p><strong>run.sh - VCS 仿真脚本</strong></p>
+    <pre><span class="code-header">run.sh (VCS)</span><span class="pre">#!/bin/bash</span>
+<span class="cm"># 编译</span>
+vcs -sverilog -debug_all \
+    ahb_if.sv ahb_master.sv ahb_slave.sv testbench.sv
+
+<span class="cm"># 运行</span>
+./simv -l run.log
+
+<span class="cm"># 查看波形 (使用 DVE 或 Verdi)</span>
+<span class="cm"># dve -vpd vcdplus.vpd &amp;</span>
+<span class="cm"># verdi -ssf *.fsdb &amp;</span></pre>
+
+    <div class="info-box tip"><strong>提示：</strong>运行前记得给脚本加执行权限：<code>chmod +x run.sh</code></div>
+
+    <!-- 思考题 -->
+    <div class="quiz-box">
+      <div class="quiz-q">思考 1：Interface 中的 modport 有什么作用？如果不使用 modport，直接用 interface 中的信号会有什么问题？</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p><strong>答：</strong>modport 的作用是<strong>定义信号方向</strong>：</p>
+        <ul>
+          <li>明确指定每个模块在接口中的信号方向（input / output / inout）。</li>
+          <li>避免多个模块驱动同一信号的冲突问题。</li>
+          <li>提高代码可读性和可维护性。</li>
+        </ul>
+        <p><strong>不使用 modport 的问题：</strong></p>
+        <ul>
+          <li>所有信号默认是双向的（类似于 inout），容易造成多驱动冲突。</li>
+          <li>仿真时可能出现 X 态（未知状态），难以调试。</li>
+          <li>综合工具可能报错或产生意外逻辑。</li>
+        </ul>
+        <p>建议：始终为 interface 定义 modport，并在模块端口声明中使用 modport 引用。</p>
+      </div>
+    </div>
+
+    <div class="quiz-box">
+      <div class="quiz-q">思考 2：如果 DUT 的端口与 Interface 的信号不完全匹配（例如 DUT 使用分开的时钟和复位端口，而 Interface 中把它们组合在一起），如何解决？</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p><strong>答：</strong>可以通过以下方式解决：</p>
+        <ol>
+          <li><strong>Interface 中包含所有信号：</strong>在 Interface 中定义 clk、rst_n 以及所有数据/控制信号，DUT 端口直接连接 Interface 的各个信号。</li>
+          <li><strong>使用 Interface 的 clocking block：</strong>在 Interface 中定义时钟块，将时钟和复位作为 interface 的全局信号，其他信号通过 clocking block 同步。</li>
+          <li><strong>Wrapper 适配：</strong>创建一个 wrapper module，将 Interface 映射到 DUT 的端口，处理信号名和方向的差异。</li>
+        </ol>
+        <pre><span class="code-header">Wrapper 适配示例</span><span class="kw">module</span> dut_wrapper (
+  ahb_if.ahb_mp  bus  <span class="cm">// 使用 modport</span>
+);
+  <span class="cm">// 实例化 DUT，将 interface 信号映射到 DUT 端口</span>
+  ahb_dut u_dut (
+    .hclk    (bus.hclk),
+    .hresetn (bus.hresetn),
+    .haddr   (bus.haddr),
+    .hwdata  (bus.hwdata),
+    .hwrite  (bus.hwrite),
+    .hrdata  (bus.hrdata)
+  );
+<span class="kw">endmodule</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 实验2 ===== -->
+<section class="section" id="lab2">
+  <div class="lab-card">
+    <h3><span class="lab-num">2</span> DPI 示例</h3>
+    <div class="lab-meta">
+      <span>📂 <strong>对应课件:</strong> 课堂练习5-DPI示例(1).pdf</span>
+      <span class="tag sv">SV</span>
+      <span class="tag dpi">DPI-C</span>
+    </div>
+
+    <div class="subsection-title">🎯 学习目标</div>
+    <ul>
+      <li>理解 DPI (Direct Programming Interface) 的基本概念</li>
+      <li>掌握从 SV 调用 C 函数的方法 (import)</li>
+      <li>掌握从 C 调用 SV 函数的方法 (export)</li>
+      <li>学会在仿真中混合使用 SV 和 C 代码</li>
+    </ul>
+
+    <div class="subsection-title">📖 实验讲义</div>
+    <p>DPI-C 是 SystemVerilog 与 C/C++ 之间的标准接口。通过 DPI，验证工程师可以直接在 SV 中调用 C 函数来实现复杂的算法、参考模型或与外部库交互。</p>
+    <p>本实验将实现一个简单的计算器模型：SV 端生成两个操作数，通过 DPI 调用 C 函数进行计算，然后获取结果并显示。</p>
+
+    <p><strong>关键概念：</strong></p>
+    <ul>
+      <li><strong>import "DPI-C"：</strong>在 SV 中声明要调用的 C 函数</li>
+      <li><strong>export "DPI-C"：</strong>将 SV 函数导出给 C 调用</li>
+      <li><strong>svdpi.h：</strong>DPI 编程所需的头文件</li>
+      <li><strong>编译链接：</strong>需要将 C 文件编译为共享库，与仿真器链接</li>
+    </ul>
+
+    <div class="subsection-title">📝 操作步骤</div>
+    <ol>
+      <li>创建实验目录：<code>mkdir -p ~/sv_lab/lab2 &amp;&amp; cd ~/sv_lab/lab2</code></li>
+      <li>编写 C 函数文件 <code>dpi_calc.c</code></li>
+      <li>编写 SV 文件 <code>dpi_example.sv</code></li>
+      <li>编译 C 代码为共享库：<code>gcc -shared -fPIC -o libdpi.so dpi_calc.c</code></li>
+      <li>使用 Questa 或 VCS 运行仿真</li>
+      <li>观察 SV 和 C 之间的数据交互</li>
+    </ol>
+
+    <div class="subsection-title">💻 完整代码</div>
+
+    <p><strong>dpi_calc.c - C 函数实现</strong></p>
+    <pre><span class="code-header">dpi_calc.c</span><span class="pre">#include</span> <span class="str">&lt;stdio.h&gt;</span>
+<span class="pre">#include</span> <span class="str">&lt;stdlib.h&gt;</span>
+<span class="pre">#include</span> <span class="str">&lt;svdpi.h&gt;</span>
+
+<span class="cm">// 加法</span>
+<span class="kw">int</span> dpi_add(<span class="kw">int</span> a, <span class="kw">int</span> b) {
+    <span class="kw">return</span> a + b;
+}
+
+<span class="cm">// 乘法</span>
+<span class="kw">int</span> dpi_multiply(<span class="kw">int</span> a, <span class="kw">int</span> b) {
+    <span class="kw">return</span> a * b;
+}
+
+<span class="cm">// 复杂计算: (a + b) * c</span>
+<span class="kw">int</span> dpi_complex_calc(<span class="kw">int</span> a, <span class="kw">int</span> b, <span class="kw">int</span> c) {
+    <span class="kw">int</span> result = (a + b) * c;
+    printf(<span class="str">"[C] dpi_complex_calc: (%d + %d) * %d = %d\n"</span>,
+           a, b, c, result);
+    <span class="kw">return</span> result;
+}
+
+<span class="cm">// 带数组参数的函数</span>
+<span class="kw">void</span> dpi_process_array(<span class="kw">const</span> <span class="kw">int</span> arr[], <span class="kw">int</span> size, <span class="kw">int</span> output[]) {
+    <span class="kw">int</span> i;
+    printf(<span class="str">"[C] Processing array of size %d\n"</span>, size);
+    <span class="kw">for</span> (i = <span class="num">0</span>; i &lt; size; i++) {
+        output[i] = arr[i] * <span class="num">2</span>;  <span class="cm">// 每个元素乘以 2</span>
+        printf(<span class="str">"[C] arr[%d] = %d -&gt; output[%d] = %d\n"</span>,
+               i, arr[i], i, output[i]);
+    }
+}</pre>
+
+    <p><strong>dpi_example.sv - SV 顶层</strong></p>
+    <pre><span class="code-header">dpi_example.sv</span><span class="cm">// DPI-C 导入声明</span>
+<span class="kw">import</span> <span class="str">"DPI-C"</span> <span class="kw">function</span> <span class="kw">int</span> dpi_add(<span class="kw">int</span> a, <span class="kw">int</span> b);
+<span class="kw">import</span> <span class="str">"DPI-C"</span> <span class="kw">function</span> <span class="kw">int</span> dpi_multiply(<span class="kw">int</span> a, <span class="kw">int</span> b);
+<span class="kw">import</span> <span class="str">"DPI-C"</span> <span class="kw">function</span> <span class="kw">int</span> dpi_complex_calc(<span class="kw">int</span> a, <span class="kw">int</span> b, <span class="kw">int</span> c);
+<span class="kw">import</span> <span class="str">"DPI-C"</span> <span class="kw">function</span> <span class="kw">void</span> dpi_process_array(<span class="kw">int</span> arr[], <span class="kw">int</span> size, <span class="kw">int</span> output[]);
+
+<span class="kw">module</span> dpi_example;
+
+  <span class="kw">initial begin</span>
+    <span class="kw">int</span> a, b, c;
+    <span class="kw">int</span> result;
+    <span class="kw">int</span> arr[<span class="num">4</span>];
+    <span class="kw">int</span> output[<span class="num">4</span>];
+
+    $display(<span class="str">"=== DPI-C 示例 ===\n"</span>);
+
+    <span class="cm">// 1. 基本运算</span>
+    a = <span class="num">10</span>; b = <span class="num">20</span>;
+    result = dpi_add(a, b);
+    $display(<span class="str">"[SV] dpi_add(%0d, %0d) = %0d"</span>, a, b, result);
+
+    result = dpi_multiply(a, b);
+    $display(<span class="str">"[SV] dpi_multiply(%0d, %0d) = %0d\n"</span>, a, b, result);
+
+    <span class="cm">// 2. 复杂计算</span>
+    a = <span class="num">5</span>; b = <span class="num">3</span>; c = <span class="num">4</span>;
+    result = dpi_complex_calc(a, b, c);
+    $display(<span class="str">"[SV] dpi_complex_calc(%0d, %0d, %0d) = %0d\n"</span>, a, b, c, result);
+
+    <span class="cm">// 3. 数组处理</span>
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i < <span class="num">4</span>; i++) arr[i] = i + <span class="num">1</span>;
+    dpi_process_array(arr, <span class="num">4</span>, output);
+    $display(<span class="str">"[SV] Array output:"</span>);
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i < <span class="num">4</span>; i++)
+      $display(<span class="str">"  output[%0d] = %0d"</span>, i, output[i]);
+
+    $display(<span class="str">"\n=== DPI-C 示例结束 ==="</span>);
+  <span class="kw">end</span>
+
+<span class="kw">endmodule</span></pre>
+
+    <p><strong>run.sh - VCS 仿真脚本</strong></p>
+    <pre><span class="code-header">run.sh (VCS)</span><span class="pre">#!/bin/bash</span>
+<span class="cm"># 编译 C 代码为共享库</span>
+gcc -shared -fPIC -o libdpi.so dpi_calc.c
+
+<span class="cm"># VCS 编译 (链接共享库)</span>
+vcs -sverilog -debug_all \
+    -cpp gcc -ldlib \
+    -load libdpi.so \
+    dpi_example.sv
+
+<span class="cm"># 运行</span>
+./simv -l run.log</pre>
+
+    <p><strong>run.do - Questa 仿真脚本</strong></p>
+    <pre><span class="code-header">run.do (Questa)</span><span class="cm"># 编译 C 代码为共享库</span>
+<span class="cm"># gcc -shared -fPIC -o libdpi.so dpi_calc.c</span>
+
+<span class="cm"># 编译 SV (指定 DPI 库路径)</span>
+vlog -sv dpi_example.sv
+
+<span class="cm"># 启动仿真 (指定 DPI 库)</span>
+vsim -sv_lib libdpi work.dpi_example
+
+<span class="cm"># 运行</span>
+run -all</pre>
+
+    <div class="info-box warn"><strong>注意：</strong>确保 <code>svdpi.h</code> 文件在 include 路径中。VCS 用户通常可以在 <code>$VCS_HOME/include</code> 找到它。如果找不到，使用 <code>-I</code> 指定路径：<code>gcc -I$VCS_HOME/include -shared -fPIC -o libdpi.so dpi_calc.c</code></div>
+
+    <!-- 思考题 -->
+    <div class="quiz-box">
+      <div class="quiz-q">思考 1：DPI-C 中 <code>import</code> 和 <code>export</code> 有什么区别？分别在什么场景下使用？</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p><strong>答：</strong></p>
+        <table>
+          <tr><th>关键字</th><th>方向</th><th>说明</th><th>场景</th></tr>
+          <tr><td><code>import</code></td><td>C → SV</td><td>将 C 函数导入到 SV 中调用</td><td>调用 C 的数学库、文件操作、算法模型</td></tr>
+          <tr><td><code>export</code></td><td>SV → C</td><td>将 SV 函数/任务导出给 C 调用</td><td>C 函数回调 SV 中的方法</td></tr>
+        </table>
+        <p><strong>具体场景：</strong></p>
+        <ul>
+          <li><strong>import 场景：</strong>使用 C 语言实现复杂的算法模型（如 DSP 算法、加密算法），SV testbench 调用这些 C 函数作为参考模型。</li>
+          <li><strong>export 场景：</strong>C 语言驱动的测试程序需要调用 SV 中的函数来驱动 DUT 或获取仿真状态。</li>
+        </ul>
+        <p><strong>注意：</strong>export 的函数必须是纯函数（不能包含时序控制 #delay），如果需要时序控制，应使用 export "DPI-T" 导出 task。</p>
+      </div>
+    </div>
+
+    <div class="quiz-box">
+      <div class="quiz-q">思考 2：DPI-C 中传递字符串和数组时需要注意什么？为什么不能像传递 int 那样直接传递？</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p><strong>答：</strong>因为 SV 和 C 的<strong>数据表示方式不同</strong>：</p>
+        <ul>
+          <li><strong>字符串：</strong>SV 的 string 不是简单的 char*，需要使用 <code>svGetString()</code> / <code>svPutString()</code> 等 DPI 辅助函数进行转换。</li>
+          <li><strong>数组：</strong>
+            <ul>
+              <li>开放数组（open array）：使用 <code>svOpenArrayHandle</code> 和 <code>svGetArrayPtr()</code> 等函数。</li>
+              <li>固定大小数组：可以直接传递指针，但需要注意 SV 的数组存储格式（packed / unpacked）。</li>
+            </ul>
+          </li>
+        </ul>
+        <pre><span class="code-header">DPI 字符串传递示例</span><span class="cm">// SV 侧</span>
+<span class="kw">import</span> <span class="str">"DPI-C"</span> <span class="kw">function</span> <span class="kw">void</span> process_string(<span class="kw">string</span> s);
+
+<span class="cm">// C 侧</span>
+<span class="pre">#include "svdpi.h"
+#include &lt;stdio.h&gt;
+void process_string(const svString s) {
+    const char* str = svGetString(s);
+    printf("Received: %s\n", str);
+}</span></pre>
+        <p><strong>最佳实践：</strong>尽量传递简单的标量类型（int、bit[63:0]），复杂数据结构建议序列化为字节流传递。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 实验3 ===== -->
+<section class="section" id="lab3">
+  <div class="lab-card">
+    <h3><span class="lab-num">3</span> 断言 (SVA) 练习</h3>
+    <div class="lab-meta">
+      <span>📂 <strong>对应课件:</strong> 课堂练习6-断言.pdf</span>
+      <span class="tag sv">SV</span>
+      <span class="tag assert">SVA</span>
+    </div>
+
+    <div class="subsection-title">🎯 学习目标</div>
+    <ul>
+      <li>理解断言在验证中的作用</li>
+      <li>掌握立即断言和并发断言的语法</li>
+      <li>掌握序列 (sequence) 和属性 (property) 的定义</li>
+      <li>学会使用 cover property 收集断言覆盖率</li>
+      <li>理解断言在调试中的价值</li>
+    </ul>
+
+    <div class="subsection-title">📖 实验讲义</div>
+    <p>SVA (SystemVerilog Assertion) 是验证中不可或缺的工具。通过断言，我们可以将设计规范转化为可自动检查的规则，在仿真过程中实时验证设计行为是否正确。</p>
+    <p>本实验将为一个简单的 FIFO 设计编写断言，包括：空/满标志的时序检查、读写指针的关系、数据完整性等。</p>
+
+    <p><strong>关键概念：</strong></p>
+    <ul>
+      <li><strong>立即断言：</strong>在过程块中使用 <code>assert (expression)</code></li>
+      <li><strong>并发断言：</strong>使用 <code>assert property (property_expr)</code>，基于时钟沿</li>
+      <li><strong>Sequence：</strong>时间序列的布尔表达式组合</li>
+      <li><strong>Property：</strong>包含蕴含操作符 (|->, |=>) 的断言规则</li>
+      <li><strong>Coverage：</strong>使用 <code>cover property</code> 收集事件覆盖率</li>
+    </ul>
+
+    <div class="subsection-title">📝 操作步骤</div>
+    <ol>
+      <li>创建实验目录：<code>mkdir -p ~/sv_lab/lab3 &amp;&amp; cd ~/sv_lab/lab3</code></li>
+      <li>编写 FIFO 设计 <code>fifo.sv</code></li>
+      <li>编写断言模块 <code>fifo_assert.sv</code></li>
+      <li>编写 Testbench <code>testbench.sv</code></li>
+      <li>运行仿真，观察断言通过和失败的情况</li>
+      <li>故意引入错误，验证断言能否捕获</li>
+    </ol>
+
+    <div class="subsection-title">💻 完整代码</div>
+
+    <p><strong>fifo.sv - 简单的同步 FIFO</strong></p>
+    <pre><span class="code-header">fifo.sv</span><span class="kw">module</span> fifo #(
+  <span class="kw">parameter</span> DEPTH = <span class="num">8</span>,
+  <span class="kw">parameter</span> WIDTH = <span class="num">8</span>
+)(
+  <span class="kw">input</span>  <span class="kw">logic</span>             clk, rst_n,
+  <span class="kw">input</span>  <span class="kw">logic</span>             wr_en,
+  <span class="kw">input</span>  <span class="kw">logic</span> [WIDTH-<span class="num">1</span>:<span class="num">0</span>] wdata,
+  <span class="kw">output</span> <span class="kw">logic</span>             full,
+  <span class="kw">input</span>  <span class="kw">logic</span>             rd_en,
+  <span class="kw">output</span> <span class="kw">logic</span> [WIDTH-<span class="num">1</span>:<span class="num">0</span>] rdata,
+  <span class="kw">output</span> <span class="kw">logic</span>             empty
+);
+  <span class="kw">localparam</span> PTR_W = $clog2(DEPTH);
+
+  <span class="kw">logic</span> [WIDTH-<span class="num">1</span>:<span class="num">0</span>] mem [DEPTH-<span class="num">1</span>:<span class="num">0</span>];
+  <span class="kw">logic</span> [PTR_W-<span class="num">1</span>:<span class="num">0</span>] wr_ptr, rd_ptr;
+  <span class="kw">logic</span> [PTR_W:<span class="num">0</span>]    wr_ptr_ext, rd_ptr_ext;
+  <span class="kw">logic</span>              fifo_full, fifo_empty;
+
+  <span class="kw">assign</span> wr_ptr_ext = {wr_ptr_ext[PTR_W] ^ fifo_full, wr_ptr};
+  <span class="kw">assign</span> rd_ptr_ext = {rd_ptr_ext[PTR_W] ^ fifo_empty, rd_ptr};
+  <span class="kw">assign</span> full  = fifo_full;
+  <span class="kw">assign</span> empty = fifo_empty;
+  <span class="kw">assign</span> fifo_full  = (wr_ptr_ext == {~rd_ptr_ext[PTR_W], rd_ptr_ext[PTR_W-<span class="num">1</span>:<span class="num">0</span>]});
+  <span class="kw">assign</span> fifo_empty = (wr_ptr_ext == rd_ptr_ext);
+
+  <span class="kw">always_ff @</span>(<span class="kw">posedge</span> clk <span class="kw">or</span> <span class="kw">negedge</span> rst_n) <span class="kw">begin</span>
+    <span class="kw">if</span> (!rst_n) <span class="kw">begin</span>
+      wr_ptr <= <span class="str">'0</span>;
+      rd_ptr <= <span class="str">'0</span>;
+    <span class="kw">end</span> <span class="kw">else begin</span>
+      <span class="kw">if</span> (wr_en && !fifo_full) <span class="kw">begin</span>
+        mem[wr_ptr] <= wdata;
+        wr_ptr <= wr_ptr + <span class="num">1</span>;
+      <span class="kw">end</span>
+      <span class="kw">if</span> (rd_en && !fifo_empty) <span class="kw">begin</span>
+        rdata <= mem[rd_ptr];
+        rd_ptr <= rd_ptr + <span class="num">1</span>;
+      <span class="kw">end</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+    <p><strong>fifo_assert.sv - FIFO 断言模块</strong></p>
+    <pre><span class="code-header">fifo_assert.sv</span><span class="kw">module</span> fifo_assert (
+  <span class="kw">input logic</span> clk, rst_n,
+  <span class="kw">input logic</span> wr_en, rd_en,
+  <span class="kw">input logic</span> full, empty
+);
+  <span class="cm">// 1. 不能同时读和写满的 FIFO</span>
+  <span class="kw">property</span> p_no_write_when_full;
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      full |-> !wr_en;
+  <span class="kw">endproperty</span>
+  a_no_write_when_full: <span class="kw">assert property</span> (p_no_write_when_full)
+    <span class="kw">else</span> $error(<span class="str">"写入已满的 FIFO!"</span>);
+
+  <span class="cm">// 2. 不能从空的 FIFO 读取</span>
+  <span class="kw">property</span> p_no_read_when_empty;
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      empty |-> !rd_en;
+  <span class="kw">endproperty</span>
+  a_no_read_when_empty: <span class="kw">assert property</span> (p_no_read_when_empty)
+    <span class="kw">else</span> $error(<span class="str">"从空的 FIFO 读取!"</span>);
+
+  <span class="cm">// 3. 复位后 FIFO 为空</span>
+  <span class="kw">property</span> p_empty_after_reset;
+    @(<span class="kw">posedge</span> clk)
+      $rose(rst_n) |-> empty;
+  <span class="kw">endproperty</span>
+  a_empty_after_reset: <span class="kw">assert property</span> (p_empty_after_reset)
+    <span class="kw">else</span> $error(<span class="str">"复位后 FIFO 不空!"</span>);
+
+  <span class="cm">// 4. 写后不能立即空 (如果之前非满)</span>
+  <span class="kw">property</span> p_not_empty_after_write;
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      (wr_en && !full) |=> !empty;
+  <span class="kw">endproperty</span>
+  a_not_empty_after_write: <span class="kw">assert property</span> (p_not_empty_after_write)
+    <span class="kw">else</span> $error(<span class="str">"写入后 FIFO 为空!"</span>);
+
+  <span class="cm">// 5. 空和满不能同时为真</span>
+  <span class="kw">property</span> p_not_full_and_empty;
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      !(full && empty);
+  <span class="kw">endproperty</span>
+  a_not_full_and_empty: <span class="kw">assert property</span> (p_not_full_and_empty)
+    <span class="kw">else</span> $error(<span class="str">"FIFO 同时满了和空了!"</span>);
+
+  <span class="cm">// 覆盖率: 记录 FIFO 满和空的事件</span>
+  c_fifo_full:  <span class="kw">cover property</span> (@(<span class="kw">posedge</span> clk) $rose(full));
+  c_fifo_empty: <span class="kw">cover property</span> (@(<span class="kw">posedge</span> clk) $rose(empty));
+  c_write_read: <span class="kw">cover property</span> (@(<span class="kw">posedge</span> clk) wr_en && rd_en);
+<span class="kw">endmodule</span></pre>
+
+    <p><strong>testbench.sv - Testbench</strong></p>
+    <pre><span class="code-header">testbench.sv</span><span class="kw">module</span> testbench;
+  <span class="kw">logic</span>             clk, rst_n;
+  <span class="kw">logic</span>             wr_en, rd_en;
+  <span class="kw">logic</span> [<span class="num">7</span>:<span class="num">0</span>]  wdata, rdata;
+  <span class="kw">logic</span>             full, empty;
+
+  fifo #(<span class="num">8</span>, <span class="num">8</span>) u_fifo (.*);
+  fifo_assert u_assert (.*);
+
+  <span class="kw">initial begin</span>
+    clk = <span class="num">0</span>;
+    <span class="kw">forever</span> #<span class="num">5</span> clk = ~clk;
+  <span class="kw">end</span>
+
+  <span class="kw">initial begin</span>
+    rst_n = <span class="num">0</span>; wr_en = <span class="num">0</span>; rd_en = <span class="num">0</span>; wdata = <span class="str">'0</span>;
+    #<span class="num">20</span> rst_n = <span class="num">1</span>;
+
+    <span class="cm">// 写入 4 个数据</span>
+    <span class="kw">repeat</span> (<span class="num">4</span>) <span class="kw">begin</span>
+      @(<span class="kw">posedge</span> clk);
+      wr_en  <= <span class="num">1</span>;
+      wdata  <= $urandom;
+    <span class="kw">end</span>
+    @(<span class="kw">posedge</span> clk) wr_en <= <span class="num">0</span>;
+
+    <span class="cm">// 读取 2 个数据</span>
+    <span class="kw">repeat</span> (<span class="num">2</span>) <span class="kw">begin</span>
+      @(<span class="kw">posedge</span> clk);
+      rd_en  <= <span class="num">1</span>;
+    <span class="kw">end</span>
+    @(<span class="kw">posedge</span> clk) rd_en <= <span class="num">0</span>;
+
+    <span class="cm">// 写满 FIFO</span>
+    <span class="kw">repeat</span> (<span class="num">6</span>) <span class="kw">begin</span>
+      @(<span class="kw">posedge</span> clk);
+      wr_en  <= <span class="num">1</span>;
+      wdata  <= $urandom;
+    <span class="kw">end</span>
+    @(<span class="kw">posedge</span> clk) wr_en <= <span class="num">0</span>;
+
+    <span class="cm">// 读空 FIFO</span>
+    <span class="kw">repeat</span> (<span class="num">10</span>) <span class="kw">begin</span>
+      @(<span class="kw">posedge</span> clk);
+      rd_en  <= <span class="num">1</span>;
+    <span class="kw">end</span>
+    @(<span class="kw">posedge</span> clk) rd_en <= <span class="num">0</span>;
+
+    #<span class="num">50</span> $finish;
+  <span class="kw">end</span>
+
+  <span class="kw">initial begin</span>
+    $dumpfile(<span class="str">"wave.vcd"</span>);
+    $dumpvars(<span class="num">0</span>, testbench);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+  <!-- ===== 实验3 思考题 ===== -->
+    <div class="subsection-title">💡 思考题</div>
+
+    <div class="quiz-box">
+      <div class="quiz-q">思考 1：SVA 中立即断言（immediate assertion）和并发断言（concurrent assertion）有什么区别？分别在什么场景下使用？</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p><strong>答：</strong></p>
+        <table>
+          <tr><th>特性</th><th>立即断言</th><th>并发断言</th></tr>
+          <tr><td>语法</td><td><code>assert (expression)</code></td><td><code>assert property (property_expr)</code></td></tr>
+          <tr><td>时序</td><td>在当前仿真时刻立即求值</td><td>基于时钟沿，可描述多周期时序关系</td></tr>
+          <tr><td>位置</td><td>只能在过程块（initial/always）中使用</td><td>可在过程块或 module 内使用</td></tr>
+          <tr><td>时钟</td><td>不需要时钟，组合逻辑求值</td><td>必须指定时钟事件</td></tr>
+          <tr><td>多周期</td><td>不支持</td><td>支持 <code>|-></code>、<code>|=></code>、<code>##</code> 等时序操作</td></tr>
+        </table>
+        <p><strong>使用场景：</strong></p>
+        <ul>
+          <li><strong>立即断言：</strong>用于检查组合逻辑条件、状态机状态合法性、FIFO 空满标志等单周期条件。</li>
+          <li><strong>并发断言：</strong>用于检查总线协议时序（如 AHB 的地址/数据相位关系）、握手信号（req/ack 时序）、流水线行为等多周期时序关系。</li>
+        </ul>
+        <p><strong>示例：</strong></p>
+        <pre><span class="code-header">立即断言 vs 并发断言</span><span class="cm">// 立即断言：检查复位后状态</span>
+<span class="kw">always_ff @</span>(<span class="kw">posedge</span> clk) <span class="kw">begin</span>
+  <span class="kw">assert</span> (state != <span class="num">3</span>'bxxx) <span class="kw">else</span> $error(<span class="str">"状态未知!"</span>);
+<span class="kw">end</span>
+
+<span class="cm">// 并发断言：检查写使能后两周期数据有效</span>
+a_write_data: <span class="kw">assert property</span> (
+  @(<span class="kw">posedge</span> clk) wr_en |=> ##[<span class="num">1</span>:<span class="num">3</span>] data_valid
+) <span class="kw">else</span> $error(<span class="str">"写数据未在预期时间内有效!"</span>);</pre>
+      </div>
+    </div>
+
+    <div class="quiz-box">
+      <div class="quiz-q">思考 2：SVA 中蕴含操作符 <code>|-></code>（重叠蕴含）和 <code>|=></code>（非重叠蕴含）有什么区别？请举例说明。</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p><strong>答：</strong></p>
+        <ul>
+          <li><strong><code>|-></code>（重叠蕴含）：</strong>前提（antecedent）成立的<strong>同一个时钟周期</strong>检查结论（consequent）。即前提在时钟沿满足后，结论必须在<strong>同一拍</strong>成立。</li>
+          <li><strong><code>|=></code>（非重叠蕴含）：</strong>前提成立的<strong>下一个时钟周期</strong>检查结论。即前提在时钟沿满足后，结论在<strong>下一拍</strong>成立。</li>
+        </ul>
+        <p><strong>示例说明：</strong></p>
+        <pre><span class="code-header">重叠 vs 非重叠蕴含</span><span class="cm">// 重叠蕴含: 当 valid 为高时，同一拍 ready 也必须为高</span>
+<span class="kw">property</span> p_valid_ready_same;
+  @(<span class="kw">posedge</span> clk) valid |-> ready;
+<span class="kw">endproperty</span>
+
+<span class="cm">// 非重叠蕴含: 当 req 为高时，下一拍 gnt 必须为高</span>
+<span class="kw">property</span> p_req_gnt_next;
+  @(<span class="kw">posedge</span> clk) req |=> gnt;
+<span class="kw">endproperty</span>
+
+<span class="cm">// 时序示例 (clk 上升沿采样):</span>
+<span class="cm">// 周期:     T0    T1    T2    T3</span>
+<span class="cm">// valid:    0 ->  1 ->  0 ->  0</span>
+<span class="cm">// ready:    0 ->  1 ->  0 ->  0  (|-> 在 T1 检查 ready=1 ✓)</span>
+<span class="cm">// req:      0 ->  1 ->  0 ->  0</span>
+<span class="cm">// gnt:      0 ->  0 ->  1 ->  0  (|=> 在 T2 检查 gnt=1 ✓)</span></pre>
+        <p><strong>选择原则：</strong></p>
+        <ul>
+          <li>如果协议要求信号在同一周期有效（如 valid/ready 握手），使用 <code>|-></code></li>
+          <li>如果协议要求下一个周期响应（如 request/grant、pipeline 延迟），使用 <code>|=></code></li>
+          <li>对于多周期延迟，可以使用 <code>##[m:n]</code> 配合蕴含操作符，如 <code>req |=> ##[1:3] gnt</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="quiz-box check-script">
+      <div class="quiz-q">🔍 检测小脚本：SVA 断言编写练习</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p>补全以下 FIFO 断言模块中的空缺部分，然后使用 VCS 或 Questa 仿真验证。</p>
+        <pre><span class="code-header">sva_exercise.sv - 补全断言</span><span class="kw">module</span> sva_exercise (
+  <span class="kw">input logic</span> clk, rst_n,
+  <span class="kw">input logic</span> wr_en, rd_en,
+  <span class="kw">input logic</span> full, empty,
+  <span class="kw">input logic</span> [<span class="num">7</span>:<span class="num">0</span>] wdata, rdata
+);
+  <span class="cm">// 练习 1: 补全断言 - 当 FIFO 未满时，wr_en 为高后下一拍数据应写入</span>
+  <span class="cm">// 提示: 使用非重叠蕴含 |=> 检查写入后 rdata 应等于之前写入的 wdata</span>
+  <span class="cm">// 注意: 由于 FIFO 有延迟，这里只检查协议约束，不检查数据值</span>
+  <span class="kw">property</span> p_write_protocol;
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      <span class="cm">// 请在下面补全: 当 wr_en && !full 时，下一拍不能是 empty</span>
+      <span class="cm">// 参考: ________________________</span>
+  <span class="kw">endproperty</span>
+  a_write_protocol: <span class="kw">assert property</span> (p_write_protocol)
+    <span class="kw">else</span> $error(<span class="str">"写入协议违例!"</span>);
+
+  <span class="cm">// 练习 2: 补全断言 - 当 FIFO 非空时，rd_en 为高后数据应有效</span>
+  <span class="kw">property</span> p_read_protocol;
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      <span class="cm">// 请在下面补全: 当 rd_en && !empty 时，下一拍不能是 full</span>
+      <span class="cm">// 参考: ________________________</span>
+  <span class="kw">endproperty</span>
+  a_read_protocol: <span class="kw">assert property</span> (p_read_protocol)
+    <span class="kw">else</span> $error(<span class="str">"读取协议违例!"</span>);
+
+  <span class="cm">// 练习 3: 补全 cover property - 记录 FIFO 同时读写的情况</span>
+  <span class="cm">// 参考: c_rw: cover property (...);</span>
+
+<span class="kw">endmodule</span></pre>
+
+        <p><strong>参考答案：</strong></p>
+        <pre><span class="code-header">sva_exercise_answer.sv</span><span class="kw">module</span> sva_exercise_answer (
+  <span class="kw">input logic</span> clk, rst_n,
+  <span class="kw">input logic</span> wr_en, rd_en,
+  <span class="kw">input logic</span> full, empty,
+  <span class="kw">input logic</span> [<span class="num">7</span>:<span class="num">0</span>] wdata, rdata
+);
+  <span class="cm">// 练习 1 答案: 写入后 FIFO 不能为空</span>
+  <span class="kw">property</span> p_write_protocol;
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      (wr_en && !full) |=> !empty;
+  <span class="kw">endproperty</span>
+  a_write_protocol: <span class="kw">assert property</span> (p_write_protocol)
+    <span class="kw">else</span> $error(<span class="str">"写入后 FIFO 不应为空!"</span>);
+
+  <span class="cm">// 练习 2 答案: 读取后 FIFO 不能为满</span>
+  <span class="kw">property</span> p_read_protocol;
+    @(<span class="kw">posedge</span> clk) <span class="kw">disable iff</span> (!rst_n)
+      (rd_en && !empty) |=> !full;
+  <span class="kw">endproperty</span>
+  a_read_protocol: <span class="kw">assert property</span> (p_read_protocol)
+    <span class="kw">else</span> $error(<span class="str">"读取后 FIFO 不应为满!"</span>);
+
+  <span class="cm">// 练习 3 答案: 覆盖同时读写</span>
+  c_rw: <span class="kw">cover property</span> (@(<span class="kw">posedge</span> clk) wr_en && rd_en);
+<span class="kw">endmodule</span></pre>
+
+        <p><strong>仿真验证方法：</strong></p>
+        <ul>
+          <li>将上面补全的模块与实验3的 <code>fifo.sv</code> 和 <code>testbench.sv</code> 一起仿真</li>
+          <li>在 testbench 中实例化 <code>sva_exercise</code> 或 <code>sva_exercise_answer</code></li>
+          <li>VCS: <code>vcs -sverilog -debug_all fifo.sv sva_exercise.sv testbench.sv && ./simv</code></li>
+          <li>检查仿真日志中的断言通过/失败信息</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 实验4 ===== -->
+<section class="section" id="lab4">
+  <div class="lab-card">
+    <h3><span class="lab-num">4</span> AHB UVM 基本测试</h3>
+    <div class="lab-meta">
+      <span>📂 <strong>对应课件:</strong> 课堂练习7-AHB UVM基本测试.pdf</span>
+      <span class="tag sv">SV</span>
+      <span class="tag uvm">UVM</span>
+    </div>
+
+    <div class="subsection-title">🎯 学习目标</div>
+    <ul>
+      <li>理解 UVM 验证环境的基本架构</li>
+      <li>掌握 UVM 组件的创建和连接方法</li>
+      <li>学会编写 UVM test、env、agent、driver、monitor</li>
+      <li>掌握 sequence 和 sequencer 的使用</li>
+      <li>能够搭建完整的 AHB UVM 验证环境</li>
+    </ul>
+
+    <div class="subsection-title">📖 实验讲义</div>
+    <p>本实验将搭建一个完整的 AHB (Advanced High-performance Bus) UVM 验证环境。AHB 是 ARM AMBA 总线体系中的高性能总线，广泛用于 SoC 设计中。</p>
+    <p>我们将从零开始构建 UVM 验证环境，包括：transaction 定义、driver、monitor、sequencer、agent、env、scoreboard 和 test。最终实现一个可以驱动 AHB 总线并检查结果的基本测试平台。</p>
+
+    <p><strong>UVM 环境结构：</strong></p>
+    <div class="diagram">
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
+        <div style="text-align:center;">
+          <div class="box uvm" style="display:block; margin-bottom:4px;">ahb_test</div>
+          <div class="box uvm" style="display:block; margin-bottom:4px;">ahb_env</div>
+          <div style="display:flex; gap:8px; justify-content:center; margin-bottom:4px;">
+            <div class="box uvm">ahb_agent<br><small>sequencer<br>driver<br>monitor</small></div>
+            <div class="box uvm">ahb_scoreboard</div>
+          </div>
+          <div class="box dut" style="display:block;">ahb_slave (DUT)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsection-title">📝 操作步骤</div>
+    <ol>
+      <li>创建实验目录：<code>mkdir -p ~/sv_lab/lab4 &amp;&amp; cd ~/sv_lab/lab4</code></li>
+      <li>编写 AHB Interface <code>ahb_if.sv</code></li>
+      <li>编写 Transaction <code>ahb_transaction.sv</code></li>
+      <li>编写 AHB Driver <code>ahb_driver.sv</code></li>
+      <li>编写 AHB Monitor <code>ahb_monitor.sv</code></li>
+      <li>编写 AHB Sequencer <code>ahb_sequencer.sv</code></li>
+      <li>编写 AHB Agent <code>ahb_agent.sv</code></li>
+      <li>编写 Scoreboard <code>ahb_scoreboard.sv</code></li>
+      <li>编写 Environment <code>ahb_env.sv</code></li>
+      <li>编写 Sequence <code>ahb_sequence.sv</code></li>
+      <li>编写 Test <code>ahb_test.sv</code></li>
+      <li>编写 DUT <code>ahb_slave.sv</code></li>
+      <li>编写顶层 <code>top.sv</code></li>
+      <li>编写仿真脚本并运行</li>
+    </ol>
+
+    <div class="subsection-title">💻 完整代码</div>
+
+    <p><strong>ahb_if.sv - AHB Interface</strong></p>
+    <pre><span class="code-header">ahb_if.sv</span><span class="kw">interface</span> ahb_if (<span class="kw">input</span> <span class="kw">logic</span> hclk, <span class="kw">input</span> <span class="kw">logic</span> hrst_n);
+  <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] haddr;
+  <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] hwdata;
+  <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] hrdata;
+  <span class="kw">logic</span>         hwrite;
+  <span class="kw">logic</span> [<span class="num">1</span>:<span class="num">0</span>]  htrans;
+  <span class="kw">logic</span> [<span class="num">2</span>:<span class="num">0</span>]  hsize;
+  <span class="kw">logic</span> [<span class="num">2</span>:<span class="num">0</span>]  hburst;
+  <span class="kw">logic</span>         hready;
+  <span class="kw">logic</span> [<span class="num">1</span>:<span class="num">0</span>]  hresp;
+
+  <span class="kw">modport</span> slave (
+    <span class="kw">input</span>  haddr, hwdata, hwrite, htrans, hsize, hburst,
+    <span class="kw">output</span> hrdata, hready, hresp
+  );
+
+  <span class="kw">clocking</span> cb @(<span class="kw">posedge</span> hclk);
+    <span class="kw">default input</span> #<span class="num">1</span> <span class="kw">output</span> #<span class="num">1</span>;
+    <span class="kw">output</span> haddr, hwdata, hwrite, htrans, hsize, hburst;
+    <span class="kw">input</span>  hrdata, hready, hresp;
+  <span class="kw">endclocking</span>
+<span class="kw">endinterface</span></pre>
+
+    <p><strong>ahb_transaction.sv - Transaction</strong></p>
+    <pre><span class="code-header">ahb_transaction.sv</span><span class="kw">class</span> ahb_transaction <span class="kw">extends</span> uvm_sequence_item;
+  `uvm_object_utils(ahb_transaction)
+
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] haddr;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] hwdata;
+  <span class="kw">rand</span> <span class="kw">bit</span>         hwrite;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">1</span>:<span class="num">0</span>]  htrans;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">2</span>:<span class="num">0</span>]  hsize;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">2</span>:<span class="num">0</span>]  hburst;
+  <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] hrdata;
+
+  <span class="kw">constraint</span> c_addr   { haddr  inside {[<span class="num">0</span>:<span class="num">32</span>'hFFFF_FFFF]}; }
+  <span class="kw">constraint</span> c_trans  { htrans inside {<span class="num">2</span>'b00, <span class="num">2</span>'b10}; }
+  <span class="kw">constraint</span> c_size   { hsize  == <span class="num">3</span>'b010; }  <span class="cm">// 32-bit</span>
+  <span class="kw">constraint</span> c_burst  { hburst == <span class="num">3</span>'b000; }  <span class="cm">// SINGLE</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> display();
+    `uvm_info(<span class="str">"AHB_TRANS"</span>, $sformatf(
+      <span class="str">"addr=%h wdata=%h write=%0d trans=%b"</span>,
+      haddr, hwdata, hwrite, htrans), UVM_MEDIUM)
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_driver.sv - Driver</strong></p>
+    <pre><span class="code-header">ahb_driver.sv</span><span class="kw">class</span> ahb_driver <span class="kw">extends</span> uvm_driver#(ahb_transaction);
+  `uvm_component_utils(ahb_driver)
+
+  <span class="kw">virtual</span> ahb_if vif;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    <span class="kw">if</span> (!uvm_config_db#(<span class="kw">virtual</span> ahb_if)::get(<span class="kw">this</span>, <span class="str">""</span>, <span class="str">"vif"</span>, vif))
+      `uvm_fatal(<span class="str">"NOVIF"</span>, <span class="str">"vif not set!"</span>)
+  <span class="kw">endfunction</span>
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    vif.haddr  <= <span class="str">'0</span>;
+    vif.hwdata <= <span class="str">'0</span>;
+    vif.hwrite <= <span class="str">'0</span>;
+    vif.htrans <= <span class="num">2</span>'b00;
+    vif.hsize  <= <span class="num">3</span>'b010;
+    vif.hburst <= <span class="num">3</span>'b000;
+
+    <span class="kw">forever begin</span>
+      seq_item_port.get_next_item(req);
+      drive_item(req);
+      seq_item_port.item_done();
+    <span class="kw">end</span>
+  <span class="kw">endtask</span>
+
+  <span class="kw">task</span> drive_item(ahb_transaction tx);
+    @(<span class="kw">posedge</span> vif.cb);
+    vif.cb.haddr  <= tx.haddr;
+    vif.cb.hwdata <= tx.hwdata;
+    vif.cb.hwrite <= tx.hwrite;
+    vif.cb.htrans <= tx.htrans;
+    vif.cb.hsize  <= tx.hsize;
+    vif.cb.hburst <= tx.hburst;
+
+    <span class="kw">wait</span> (vif.cb.hready);
+    @(<span class="kw">posedge</span> vif.cb);
+    vif.cb.htrans <= <span class="num">2</span>'b00;
+    tx.hrdata = vif.cb.hrdata;
+    tx.display();
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_monitor.sv - Monitor</strong></p>
+    <pre><span class="code-header">ahb_monitor.sv</span><span class="kw">class</span> ahb_monitor <span class="kw">extends</span> uvm_monitor;
+  `uvm_component_utils(ahb_monitor)
+
+  <span class="kw">virtual</span> ahb_if vif;
+  uvm_analysis_port#(ahb_transaction) item_port;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    item_port = <span class="kw">new</span>(<span class="str">"item_port"</span>, <span class="kw">this</span>);
+    <span class="kw">if</span> (!uvm_config_db#(<span class="kw">virtual</span> ahb_if)::get(<span class="kw">this</span>, <span class="str">""</span>, <span class="str">"vif"</span>, vif))
+      `uvm_fatal(<span class="str">"NOVIF"</span>, <span class="str">"vif not set!"</span>)
+  <span class="kw">endfunction</span>
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    <span class="kw">forever begin</span>
+      @(<span class="kw">posedge</span> vif.cb);
+      <span class="kw">if</span> (vif.cb.htrans == <span class="num">2</span>'b10 && vif.cb.hready) <span class="kw">begin</span>
+        ahb_transaction tx = ahb_transaction::type_id::create(<span class="str">"tx"</span>);
+        tx.haddr  = vif.cb.haddr;
+        tx.hwdata = vif.cb.hwdata;
+        tx.hwrite = vif.cb.hwrite;
+        tx.htrans = vif.cb.htrans;
+        tx.hsize  = vif.cb.hsize;
+        tx.hburst = vif.cb.hburst;
+        tx.hrdata = vif.cb.hrdata;
+        item_port.write(tx);
+      <span class="kw">end</span>
+    <span class="kw">end</span>
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_sequencer.sv - Sequencer</strong></p>
+    <pre><span class="code-header">ahb_sequencer.sv</span><span class="kw">class</span> ahb_sequencer <span class="kw">extends</span> uvm_sequencer#(ahb_transaction);
+  `uvm_component_utils(ahb_sequencer)
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_agent.sv - Agent</strong></p>
+    <pre><span class="code-header">ahb_agent.sv</span><span class="kw">class</span> ahb_agent <span class="kw">extends</span> uvm_agent;
+  `uvm_component_utils(ahb_agent)
+
+  ahb_driver    driver;
+  ahb_monitor   monitor;
+  ahb_sequencer sequencer;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    driver    = ahb_driver::type_id::create(<span class="str">"driver"</span>, <span class="kw">this</span>);
+    monitor   = ahb_monitor::type_id::create(<span class="str">"monitor"</span>, <span class="kw">this</span>);
+    sequencer = ahb_sequencer::type_id::create(<span class="str">"sequencer"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> connect_phase(uvm_phase phase);
+    <span class="kw">super</span>.connect_phase(phase);
+    driver.seq_item_port.connect(sequencer.seq_item_export);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_scoreboard.sv - Scoreboard</strong></p>
+    <pre><span class="code-header">ahb_scoreboard.sv</span><span class="kw">class</span> ahb_scoreboard <span class="kw">extends</span> uvm_scoreboard;
+  `uvm_component_utils(ahb_scoreboard)
+
+  uvm_analysis_imp#(ahb_transaction, ahb_scoreboard) analysis_export;
+  <span class="kw">int</span> write_count, read_count;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    analysis_export = <span class="kw">new</span>(<span class="str">"analysis_export"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> write(ahb_transaction tx);
+    <span class="kw">if</span> (tx.hwrite) <span class="kw">begin</span>
+      write_count++;
+      `uvm_info(<span class="str">"SCORE"</span>, $sformatf(<span class="str">"Write: addr=%h data=%h"</span>, tx.haddr, tx.hwdata), UVM_LOW)
+    <span class="kw">end</span> <span class="kw">else begin</span>
+      read_count++;
+      `uvm_info(<span class="str">"SCORE"</span>, $sformatf(<span class="str">"Read: addr=%h data=%h"</span>, tx.haddr, tx.hrdata), UVM_LOW)
+    <span class="kw">end</span>
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> report_phase(uvm_phase phase);
+    `uvm_info(<span class="str">"SCORE"</span>, $sformatf(<span class="str">"Writes=%0d, Reads=%0d"</span>, write_count, read_count), UVM_LOW)
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_env.sv - Environment</strong></p>
+    <pre><span class="code-header">ahb_env.sv</span><span class="kw">class</span> ahb_env <span class="kw">extends</span> uvm_env;
+  `uvm_component_utils(ahb_env)
+
+  ahb_agent      agent;
+  ahb_scoreboard sb;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    agent = ahb_agent::type_id::create(<span class="str">"agent"</span>, <span class="kw">this</span>);
+    sb    = ahb_scoreboard::type_id::create(<span class="str">"sb"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> connect_phase(uvm_phase phase);
+    <span class="kw">super</span>.connect_phase(phase);
+    agent.monitor.item_port.connect(sb.analysis_export);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_sequence.sv - Sequence</strong></p>
+    <pre><span class="code-header">ahb_sequence.sv</span><span class="kw">class</span> ahb_write_read_sequence <span class="kw">extends</span> uvm_sequence#(ahb_transaction);
+  `uvm_object_utils(ahb_write_read_sequence)
+
+  <span class="kw">task</span> body();
+    <span class="cm">// 写操作</span>
+    <span class="kw">repeat</span> (<span class="num">3</span>) <span class="kw">begin</span>
+      req = ahb_transaction::type_id::create(<span class="str">"req"</span>);
+      start_item(req);
+      <span class="kw">assert</span>(req.randomize() <span class="kw">with</span> { hwrite == <span class="num">1</span>; });
+      finish_item(req);
+    <span class="kw">end</span>
+
+    <span class="cm">// 读操作</span>
+    <span class="kw">repeat</span> (<span class="num">3</span>) <span class="kw">begin</span>
+      req = ahb_transaction::type_id::create(<span class="str">"req"</span>);
+      start_item(req);
+      <span class="kw">assert</span>(req.randomize() <span class="kw">with</span> { hwrite == <span class="num">0</span>; });
+      finish_item(req);
+    <span class="kw">end</span>
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_test.sv - Test</strong></p>
+    <pre><span class="code-header">ahb_test.sv</span><span class="kw">class</span> ahb_basic_test <span class="kw">extends</span> uvm_test;
+  `uvm_component_utils(ahb_basic_test)
+
+  ahb_env env;
+  ahb_write_read_sequence seq;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    env = ahb_env::type_id::create(<span class="str">"env"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> end_of_elaboration_phase(uvm_phase phase);
+    uvm_top.print_topology();
+  <span class="kw">endfunction</span>
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    phase.raise_objection(<span class="kw">this</span>);
+    seq = ahb_write_read_sequence::type_id::create(<span class="str">"seq"</span>);
+    seq.start(env.agent.sequencer);
+    phase.drop_objection(<span class="kw">this</span>);
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_slave.sv - DUT (简化 AHB Slave)</strong></p>
+    <pre><span class="code-header">ahb_slave.sv</span><span class="kw">module</span> ahb_slave (ahb_if.slave bus);
+  <span class="kw">logic</span> [<span class="num">31</span>:<span class="num">0</span>] mem [<span class="num">255</span>:<span class="num">0</span>];
+
+  <span class="kw">always_ff @</span>(<span class="kw">posedge</span> bus.hclk <span class="kw">or</span> <span class="kw">negedge</span> bus.hrst_n) <span class="kw">begin</span>
+    <span class="kw">if</span> (!bus.hrst_n) <span class="kw">begin</span>
+      bus.hready <= <span class="num">1</span>'b1;
+      bus.hresp  <= <span class="num">2</span>'b00;
+      bus.hrdata <= <span class="str">'0</span>;
+    <span class="kw">end</span> <span class="kw">else begin</span>
+      <span class="kw">if</span> (bus.htrans == <span class="num">2</span>'b10) <span class="kw">begin</span>
+        <span class="kw">if</span> (bus.hwrite) <span class="kw">begin</span>
+          mem[bus.haddr] <= bus.hwdata;
+          $display(<span class="str">"[DUT] Write: addr=%h data=%h"</span>, bus.haddr, bus.hwdata);
+        <span class="kw">end</span> <span class="kw">else begin</span>
+          bus.hrdata <= mem[bus.haddr];
+          $display(<span class="str">"[DUT] Read: addr=%h data=%h"</span>, bus.haddr, mem[bus.haddr]);
+        <span class="kw">end</span>
+        bus.hready <= <span class="num">1</span>'b1;
+      <span class="kw">end</span>
+    <span class="kw">end</span>
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+    <p><strong>top.sv - 顶层模块</strong></p>
+    <pre><span class="code-header">top.sv</span><span class="kw">module</span> top;
+  <span class="kw">logic</span> hclk, hrst_n;
+
+  <span class="kw">initial begin</span>
+    hclk = <span class="num">0</span>;
+    <span class="kw">forever</span> #<span class="num">5</span> hclk = ~hclk;
+  <span class="kw">end</span>
+
+  <span class="kw">initial begin</span>
+    hrst_n = <span class="num">0</span>;
+    #<span class="num">20</span> hrst_n = <span class="num">1</span>;
+  <span class="kw">end</span>
+
+  ahb_if bus_if (hclk, hrst_n);
+  ahb_slave u_slave (bus_if.slave);
+
+  <span class="kw">initial begin</span>
+    uvm_config_db#(<span class="kw">virtual</span> ahb_if)::set(<span class="kw">null</span>, <span class="str">"uvm_test_top.env.agent.*"</span>, <span class="str">"vif"</span>, bus_if);
+    run_test(<span class="str">"ahb_basic_test"</span>);
+  <span class="kw">end</span>
+
+  <span class="kw">initial begin</span>
+    $dumpfile(<span class="str">"wave.vcd"</span>);
+    $dumpvars(<span class="num">0</span>, top);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+    <p><strong>run.sh - VCS 仿真脚本</strong></p>
+    <pre><span class="code-header">run.sh (VCS)</span><span class="pre">#!/bin/bash</span>
+<span class="cm"># 编译所有 SV 文件</span>
+vcs -sverilog -debug_all -ntb_opts uvm \
+    ahb_if.sv ahb_transaction.sv \
+    ahb_driver.sv ahb_monitor.sv ahb_sequencer.sv \
+    ahb_agent.sv ahb_scoreboard.sv ahb_env.sv \
+    ahb_sequence.sv ahb_test.sv \
+    ahb_slave.sv top.sv
+
+<span class="cm"># 运行</span>
+./simv -l run.log +UVM_TESTNAME=ahb_basic_test
+
+<span class="cm"># 查看 UVM 报告</span>
+grep -E "UVM_INFO|UVM_ERROR|UVM_FATAL" run.log</pre>
+
+    <p><strong>run.do - Questa 仿真脚本</strong></p>
+    <pre><span class="code-header">run.do (Questa)</span><span class="cm"># 编译所有文件</span>
+vlog -sv *.sv
+
+<span class="cm"># 启动仿真 (加载 UVM 库)</span>
+vsim -voptargs=+acc -uvmhome $UVM_HOME work.top
+
+<span class="cm"># 添加波形</span>
+log -r /*
+add wave -r *
+
+<span class="cm"># 运行</span>
+run -all</pre>
+
+    <div class="info-box note"><strong>注意：</strong>VCS 用户可能需要指定 UVM 库路径。通常使用 <code>-ntb_opts uvm</code> 即可。Questa 用户需要设置 <code>UVM_HOME</code> 环境变量指向 UVM 库安装路径。</div>
+
+    <!-- ===== 实验4 思考题 ===== -->
+    <div class="subsection-title">💡 思考题</div>
+
+    <div class="quiz-box">
+      <div class="quiz-q">思考 1：在 AHB UVM 验证环境中，Driver 和 Monitor 都连接到同一个 Interface，它们的作用有什么不同？为什么需要分开？</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p><strong>答：</strong>Driver 和 Monitor 虽然都操作同一个接口信号，但职责完全不同：</p>
+        <table>
+          <tr><th>角色</th><th>方向</th><th>职责</th><th>数据流</th></tr>
+          <tr><td><strong>Driver</strong></td><td>主动驱动</td><td>从 sequencer 获取 transaction，按照 AHB 协议时序驱动接口信号</td><td>Sequence → Driver → DUT</td></tr>
+          <tr><td><strong>Monitor</strong></td><td>被动监测</td><td>监测接口上的信号变化，收集 transaction 并发送给 scoreboard/coverage</td><td>DUT → Monitor → Scoreboard/Coverage</td></tr>
+        </table>
+        <p><strong>分开的原因：</strong></p>
+        <ul>
+          <li><strong>职责分离：</strong>Driver 是主动组件（驱动激励），Monitor 是被动组件（监测响应），职责不同，分开更清晰。</li>
+          <li><strong>复用性：</strong>Monitor 可以在 passive agent 中独立使用（只监测不驱动），用于观察总线活动。</li>
+          <li><strong>独立性：</strong>Monitor 不依赖 sequencer，可以在没有 sequence 的情况下独立工作。</li>
+          <li><strong>调试便利：</strong>Driver 和 Monitor 可以独立调试，发现问题时更容易定位是激励问题还是监测问题。</li>
+        </ul>
+        <p><strong>典型数据流：</strong></p>
+        <pre><span class="code-header">数据流示意</span>Sequence ──→ Sequencer ──→ Driver ──→ Interface ──→ DUT
+                                              │
+                                              └──→ Monitor ──→ Scoreboard
+                                                       │
+                                                       └──→ Coverage Collector</pre>
+      </div>
+    </div>
+
+    <div class="quiz-box">
+      <div class="quiz-q">思考 2：在 AHB UVM 环境中，<code>uvm_config_db#(virtual ahb_if)::set()</code> 的路径参数 <code>"uvm_test_top.env.agent.*"</code> 中的通配符 <code>*</code> 匹配哪些组件？如果写成 <code>"uvm_test_top.env.agent.driver"</code>，Driver 还能正确获取 vif 吗？</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p><strong>答：</strong></p>
+        <p><strong>通配符 <code>*</code> 的匹配范围：</strong></p>
+        <ul>
+          <li><code>"uvm_test_top.env.agent.*"</code> 匹配 <code>agent</code> 下的<strong>所有直接子组件</strong>，包括：<code>driver</code>、<code>monitor</code>、<code>sequencer</code></li>
+          <li>通配符 <code>*</code> 只匹配<strong>一级</strong>，不会递归匹配子组件的子组件</li>
+          <li>如果 agent 内还有嵌套组件，<code>*</code> 不会匹配到更深层</li>
+        </ul>
+        <p><strong>指定具体路径的情况：</strong></p>
+        <ul>
+          <li>如果写成 <code>"uvm_test_top.env.agent.driver"</code>，Driver 仍然能正确获取 vif</li>
+          <li>但 Monitor 和 Sequencer 将<strong>无法获取</strong> vif，因为它们各自的 <code>config_db::get()</code> 路径是 <code>"uvm_test_top.env.agent.monitor"</code> 和 <code>"uvm_test_top.env.agent.sequencer"</code></li>
+          <li>所以使用 <code>*</code> 通配符可以<strong>一次设置多个组件</strong>，提高效率</li>
+        </ul>
+        <p><strong>最佳实践：</strong></p>
+        <ul>
+          <li>如果多个组件需要相同的配置（如 vif），使用通配符 <code>*</code> 简化代码</li>
+          <li>如果不同组件需要不同的配置，分别使用具体路径设置</li>
+          <li>也可以在 <code>build_phase</code> 中使用父组件的 <code>config_db::set()</code> 为子组件设置</li>
+        </ul>
+        <pre><span class="code-header">config_db 路径匹配示例</span><span class="cm">// 顶层设置</span>
+uvm_config_db#(<span class="kw">virtual</span> ahb_if)::set(<span class="kw">null</span>, <span class="str">"uvm_test_top.env.agent.*"</span>, <span class="str">"vif"</span>, bus_if);
+
+<span class="cm">// 等价于分别设置:</span>
+uvm_config_db#(<span class="kw">virtual</span> ahb_if)::set(<span class="kw">null</span>, <span class="str">"uvm_test_top.env.agent.driver"</span>, <span class="str">"vif"</span>, bus_if);
+uvm_config_db#(<span class="kw">virtual</span> ahb_if)::set(<span class="kw">null</span>, <span class="str">"uvm_test_top.env.agent.monitor"</span>, <span class="str">"vif"</span>, bus_if);
+uvm_config_db#(<span class="kw">virtual</span> ahb_if)::set(<span class="kw">null</span>, <span class="str">"uvm_test_top.env.agent.sequencer"</span>, <span class="str">"vif"</span>, bus_if);</pre>
+      </div>
+    </div>
+
+    <div class="quiz-box check-script">
+      <div class="quiz-q">🔍 检测小脚本：验证 config_db 路径匹配</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p>编写一个简单的 UVM 环境来验证 config_db 路径匹配行为，观察通配符 <code>*</code> 的作用范围。</p>
+        <pre><span class="code-header">config_db_test.sv</span><span class="kw">import</span> uvm_pkg::*;
+`<span class="kw">include</span> <span class="str">"uvm_macros.svh"</span>
+
+<span class="kw">class</span> comp_a <span class="kw">extends</span> uvm_component;
+  `uvm_component_utils(comp_a)
+  <span class="kw">int</span> cfg_val;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    <span class="kw">if</span> (uvm_config_db#(<span class="kw">int</span>)::get(<span class="kw">this</span>, <span class="str">""</span>, <span class="str">"cfg"</span>, cfg_val))
+      `uvm_info(<span class="str">"COMP_A"</span>, $sformatf(<span class="str">"Got cfg = %0d"</span>, cfg_val), UVM_LOW)
+    <span class="kw">else</span>
+      `uvm_warning(<span class="str">"COMP_A"</span>, <span class="str">"cfg not found!"</span>)
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">string</span> name, uvm_component parent);
+    <span class="kw">super</span>.<span class="kw">new</span>(name, parent);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> comp_b <span class="kw">extends</span> uvm_component;
+  `uvm_component_utils(comp_b)
+  <span class="kw">int</span> cfg_val;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    <span class="kw">if</span> (uvm_config_db#(<span class="kw">int</span>)::get(<span class="kw">this</span>, <span class="str">""</span>, <span class="str">"cfg"</span>, cfg_val))
+      `uvm_info(<span class="str">"COMP_B"</span>, $sformatf(<span class="str">"Got cfg = %0d"</span>, cfg_val), UVM_LOW)
+    <span class="kw">else</span>
+      `uvm_warning(<span class="str">"COMP_B"</span>, <span class="str">"cfg not found!"</span>)
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">string</span> name, uvm_component parent);
+    <span class="kw">super</span>.<span class="kw">new</span>(name, parent);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> my_env <span class="kw">extends</span> uvm_env;
+  `uvm_component_utils(my_env)
+  comp_a a;
+  comp_b b;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    a = comp_a::type_id::create(<span class="str">"a"</span>, <span class="kw">this</span>);
+    b = comp_b::type_id::create(<span class="str">"b"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">string</span> name, uvm_component parent);
+    <span class="kw">super</span>.<span class="kw">new</span>(name, parent);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> my_test <span class="kw">extends</span> uvm_test;
+  `uvm_component_utils(my_test)
+  my_env env;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    env = my_env::type_id::create(<span class="str">"env"</span>, <span class="kw">this</span>);
+    <span class="cm">// 使用通配符设置: 匹配 env 下的所有直接子组件</span>
+    uvm_config_db#(<span class="kw">int</span>)::set(<span class="kw">this</span>, <span class="str">"env.*"</span>, <span class="str">"cfg"</span>, <span class="num">42</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    phase.raise_objection(<span class="kw">this</span>);
+    #<span class="num">10</span>;
+    phase.drop_objection(<span class="kw">this</span>);
+  <span class="kw">endtask</span>
+
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">string</span> name, uvm_component parent);
+    <span class="kw">super</span>.<span class="kw">new</span>(name, parent);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">module</span> top;
+  <span class="kw">initial begin</span>
+    run_test(<span class="str">"my_test"</span>);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+        <p><strong>预期结果：</strong></p>
+        <ul>
+          <li>comp_a 和 comp_b 都应该成功获取到 cfg = 42</li>
+          <li>因为通配符 <code>*</code> 匹配 <code>env</code> 下的直接子组件 <code>a</code> 和 <code>b</code></li>
+        </ul>
+        <p><strong>实验修改：</strong>将 <code>set()</code> 的路径改为 <code>"env.a"</code>，观察 comp_b 是否还能获取到 cfg 值。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 实验5 ===== -->
+<section class="section" id="lab5">
+  <div class="lab-card">
+    <h3><span class="lab-num">5</span> AHB UVM 随机测试 &amp; 覆盖率提升</h3>
+    <div class="lab-meta">
+      <span>📂 <strong>对应课件:</strong> 课堂练习8-AHB UVM随机测试和覆盖率提升.pdf</span>
+      <span class="tag sv">SV</span>
+      <span class="tag uvm">UVM</span>
+    </div>
+
+    <div class="subsection-title">🎯 学习目标</div>
+    <ul>
+      <li>掌握 UVM 随机测试的编写方法</li>
+      <li>理解受约束随机测试 (CRT) 的优势</li>
+      <li>学会使用 covergroup 收集功能覆盖率和交叉覆盖率</li>
+      <li>理解覆盖率驱动的验证流程</li>
+      <li>掌握覆盖率分析方法和收敛技巧</li>
+    </ul>
+
+    <div class="subsection-title">📖 实验讲义</div>
+    <p>在实验4的基础上，本实验将引入随机化和覆盖率收集。随机测试能够自动生成大量测试向量，而覆盖率则帮助我们衡量验证的完备性。</p>
+    <p>我们将扩展 AHB 验证环境，增加：更灵活的随机约束、功能覆盖率收集、交叉覆盖率分析，以及通过分析覆盖率报告来指导测试的改进。</p>
+
+    <p><strong>覆盖率驱动验证流程：</strong></p>
+    <div class="diagram">
+      编写覆盖率组 → 随机仿真 → 收集覆盖率 → 分析覆盖率报告 → 补充测试 → 收敛
+    </div>
+
+    <p><strong>关键概念：</strong></p>
+    <ul>
+      <li><strong>covergroup：</strong>定义覆盖率组，包含 coverpoint 和 cross</li>
+      <li><strong>coverpoint：</strong>覆盖点，对变量的值进行分区 (bins)</li>
+      <li><strong>cross：</strong>交叉覆盖率，衡量多个覆盖点的组合</li>
+      <li><strong>受约束随机：</strong>使用 <code>rand</code> 和 <code>constraint</code> 生成定向随机激励</li>
+      <li><strong>覆盖率收敛：</strong>通过分析未覆盖区域，补充约束或增加测试</li>
+    </ul>
+
+    <div class="subsection-title">📝 操作步骤</div>
+    <ol>
+      <li>创建实验目录：<code>mkdir -p ~/sv_lab/lab5 &amp;&amp; cd ~/sv_lab/lab5</code></li>
+      <li>复制实验4的所有文件到本目录</li>
+      <li>扩展 Transaction 约束，增加更灵活的随机范围</li>
+      <li>编写覆盖率收集组件 <code>ahb_coverage.sv</code></li>
+      <li>修改 Environment 集成覆盖率组件</li>
+      <li>编写随机测试序列 <code>ahb_random_sequence.sv</code></li>
+      <li>运行仿真并收集覆盖率</li>
+      <li>分析覆盖率报告，补充遗漏的测试场景</li>
+    </ol>
+
+    <div class="subsection-title">💻 完整代码</div>
+
+    <p><strong>ahb_transaction.sv - 扩展的 Transaction</strong></p>
+    <pre><span class="code-header">ahb_transaction.sv (扩展版)</span><span class="kw">class</span> ahb_transaction <span class="kw">extends</span> uvm_sequence_item;
+  `uvm_object_utils(ahb_transaction)
+
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] haddr;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] hwdata;
+  <span class="kw">rand</span> <span class="kw">bit</span>         hwrite;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">1</span>:<span class="num">0</span>]  htrans;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">2</span>:<span class="num">0</span>]  hsize;
+  <span class="kw">rand</span> <span class="kw">bit</span>  [<span class="num">2</span>:<span class="num">0</span>]  hburst;
+  <span class="kw">bit</span>  [<span class="num">31</span>:<span class="num">0</span>] hrdata;
+
+  <span class="cm">// 地址约束: 按区域分布</span>
+  <span class="kw">constraint</span> c_addr {
+    haddr dist {
+      [<span class="num">0</span>:<span class="num">16</span>'h00FF] := <span class="num">40</span>,   <span class="cm">// 低地址区域 40%</span>
+      [<span class="num">16</span>'h0100:<span class="num">16</span>'h0FFF] := <span class="num">35</span>, <span class="cm">// 中地址区域 35%</span>
+      [<span class="num">16</span>'h1000:<span class="num">16</span>'hFFFF] := <span class="num">25</span>  <span class="cm">// 高地址区域 25%</span>
+    };
+  }
+
+  <span class="cm">// 传输类型约束</span>
+  <span class="kw">constraint</span> c_trans {
+    htrans dist {
+      <span class="num">2</span>'b00 := <span class="num">20</span>,   <span class="cm">// IDLE 20%</span>
+      <span class="num">2</span>'b10 := <span class="num">80</span>    <span class="cm">// NONSEQ 80%</span>
+    };
+  }
+
+  <span class="cm">// 数据大小约束</span>
+  <span class="kw">constraint</span> c_size {
+    hsize dist {
+      <span class="num">3</span>'b000 := <span class="num">20</span>,  <span class="cm">// 8-bit  20%</span>
+      <span class="num">3</span>'b001 := <span class="num">30</span>,  <span class="cm">// 16-bit 30%</span>
+      <span class="num">3</span>'b010 := <span class="num">50</span>   <span class="cm">// 32-bit 50%</span>
+    };
+  }
+
+  <span class="cm">// 突发类型约束</span>
+  <span class="kw">constraint</span> c_burst {
+    hburst dist {
+      <span class="num">3</span>'b000 := <span class="num">60</span>,  <span class="cm">// SINGLE 60%</span>
+      <span class="num">3</span>'b001 := <span class="num">20</span>,  <span class="cm">// INCR 20%</span>
+      <span class="num">3</span>'b011 := <span class="num">20</span>   <span class="cm">// WRAP4 20%</span>
+    };
+  }
+
+  <span class="cm">// 读写比例</span>
+  <span class="kw">constraint</span> c_rw {
+    hwrite dist {
+      <span class="num">0</span> := <span class="num">50</span>,  <span class="cm">// 读 50%</span>
+      <span class="num">1</span> := <span class="num">50</span>   <span class="cm">// 写 50%</span>
+    };
+  }
+
+  <span class="kw">function</span> <span class="kw">void</span> display();
+    `uvm_info(<span class="str">"AHB_TRANS"</span>, $sformatf(
+      <span class="str">"addr=%h wdata=%h write=%0d trans=%b size=%b burst=%b"</span>,
+      haddr, hwdata, hwrite, htrans, hsize, hburst), UVM_MEDIUM)
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_coverage.sv - 覆盖率收集组件</strong></p>
+    <pre><span class="code-header">ahb_coverage.sv</span><span class="kw">class</span> ahb_coverage <span class="kw">extends</span> uvm_subscriber#(ahb_transaction);
+  `uvm_component_utils(ahb_coverage)
+
+  <span class="cm">// 功能覆盖率组</span>
+  <span class="kw">covergroup</span> cg_ahb <span class="kw">with function sample</span>(ahb_transaction tx);
+    <span class="cm">// 地址覆盖点 - 按区域划分</span>
+    cp_addr: <span class="kw">coverpoint</span> tx.haddr {
+      bins low    = {[<span class="num">0</span>:<span class="num">16</span>'h00FF]};
+      bins mid    = {[<span class="num">16</span>'h0100:<span class="num">16</span>'h0FFF]};
+      bins high   = {[<span class="num">16</span>'h1000:<span class="num">16</span>'hFFFF]};
+      bins zero   = {<span class="num">32</span>'h0000_0000};
+      bins max    = {<span class="num">32</span>'hFFFF_FFFF};
+      bins others = default;
+    }
+
+    <span class="cm">// 读写覆盖点</span>
+    cp_rw: <span class="kw">coverpoint</span> tx.hwrite;
+
+    <span class="cm">// 传输类型覆盖点</span>
+    cp_trans: <span class="kw">coverpoint</span> tx.htrans {
+      bins idle   = {<span class="num">2</span>'b00};
+      <span class="cm">// busy = {2'b01};  // AHB 保留</span>
+      bins nonseq = {<span class="num">2</span>'b10};
+      bins seq    = {<span class="num">2</span>'b11};
+    }
+
+    <span class="cm">// 数据大小覆盖点</span>
+    cp_size: <span class="kw">coverpoint</span> tx.hsize {
+      bins byte  = {<span class="num">3</span>'b000};
+      bins hword = {<span class="num">3</span>'b001};
+      bins word  = {<span class="num">3</span>'b010};
+      bins dword = {<span class="num">3</span>'b011};
+    }
+
+    <span class="cm">// 突发类型覆盖点</span>
+    cp_burst: <span class="kw">coverpoint</span> tx.hburst {
+      bins single = {<span class="num">3</span>'b000};
+      bins incr   = {<span class="num">3</span>'b001};
+      bins wrap4  = {<span class="num">3</span>'b010};
+      bins incr4  = {<span class="num">3</span>'b011};
+      bins wrap8  = {<span class="num">3</span>'b100};
+      bins incr8  = {<span class="num">3</span>'b101};
+      bins wrap16 = {<span class="num">3</span>'b110};
+      bins incr16 = {<span class="num">3</span>'b111};
+    }
+
+    <span class="cm">// 交叉覆盖率: 读写 × 地址区域</span>
+    cross_rw_addr: <span class="kw">cross</span> cp_rw, cp_addr;
+
+    <span class="cm">// 交叉覆盖率: 传输类型 × 突发类型</span>
+    cross_trans_burst: <span class="kw">cross</span> cp_trans, cp_burst;
+
+    <span class="cm">// 交叉覆盖率: 大小 × 突发类型</span>
+    cross_size_burst: <span class="kw">cross</span> cp_size, cp_burst;
+  <span class="kw">endgroup</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    cg_ahb = <span class="kw">new</span>();
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> write(ahb_transaction t);
+    cg_ahb.sample(t);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> report_phase(uvm_phase phase);
+    `uvm_info(<span class="str">"COV"</span>, $sformatf(<span class="str">"Coverage = %0.2f%%"</span>, cg_ahb.get_inst_coverage()), UVM_LOW)
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_env.sv - 集成覆盖率的 Environment</strong></p>
+    <pre><span class="code-header">ahb_env.sv (集成覆盖率)</span><span class="kw">class</span> ahb_env <span class="kw">extends</span> uvm_env;
+  `uvm_component_utils(ahb_env)
+
+  ahb_agent      agent;
+  ahb_scoreboard sb;
+  ahb_coverage   cov;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    agent = ahb_agent::type_id::create(<span class="str">"agent"</span>, <span class="kw">this</span>);
+    sb    = ahb_scoreboard::type_id::create(<span class="str">"sb"</span>, <span class="kw">this</span>);
+    cov   = ahb_coverage::type_id::create(<span class="str">"cov"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> connect_phase(uvm_phase phase);
+    <span class="kw">super</span>.connect_phase(phase);
+    agent.monitor.item_port.connect(sb.analysis_export);
+    agent.monitor.item_port.connect(cov.analysis_export);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_random_sequence.sv - 随机序列</strong></p>
+    <pre><span class="code-header">ahb_random_sequence.sv</span><span class="kw">class</span> ahb_random_sequence <span class="kw">extends</span> uvm_sequence#(ahb_transaction);
+  `uvm_object_utils(ahb_random_sequence)
+
+  <span class="kw">rand</span> <span class="kw">int</span> num_transactions;
+
+  <span class="kw">constraint</span> c_num {
+    num_transactions inside {[<span class="num">50</span>:<span class="num">200</span>]};
+  }
+
+  <span class="kw">task</span> body();
+    <span class="kw">if</span> (num_transactions == <span class="num">0</span>)
+      num_transactions = <span class="num">100</span>;
+
+    `uvm_info(<span class="str">"SEQ"</span>, $sformatf(<span class="str">"Starting random sequence with %0d transactions"</span>, num_transactions), UVM_LOW)
+
+    <span class="kw">repeat</span> (num_transactions) <span class="kw">begin</span>
+      req = ahb_transaction::type_id::create(<span class="str">"req"</span>);
+      start_item(req);
+      <span class="kw">assert</span>(req.randomize());
+      finish_item(req);
+    <span class="kw">end</span>
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>ahb_random_test.sv - 随机测试</strong></p>
+    <pre><span class="code-header">ahb_random_test.sv</span><span class="kw">class</span> ahb_random_test <span class="kw">extends</span> uvm_test;
+  `uvm_component_utils(ahb_random_test)
+
+  ahb_env env;
+  ahb_random_sequence seq;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    env = ahb_env::type_id::create(<span class="str">"env"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> end_of_elaboration_phase(uvm_phase phase);
+    uvm_top.print_topology();
+  <span class="kw">endfunction</span>
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    phase.raise_objection(<span class="kw">this</span>);
+    seq = ahb_random_sequence::type_id::create(<span class="str">"seq"</span>);
+    <span class="kw">assert</span>(seq.randomize() <span class="kw">with</span> { num_transactions == <span class="num">100</span>; });
+    seq.start(env.agent.sequencer);
+    phase.drop_objection(<span class="kw">this</span>);
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+
+    <p><strong>run.sh - VCS 仿真脚本 (含覆盖率收集)</strong></p>
+    <pre><span class="code-header">run.sh (VCS 带覆盖率)</span><span class="pre">#!/bin/bash</span>
+<span class="cm"># 编译 (启用覆盖率收集)</span>
+vcs -sverilog -debug_all -ntb_opts uvm \
+    -cm line+cond+tgl+assert \
+    ahb_if.sv ahb_transaction.sv \
+    ahb_driver.sv ahb_monitor.sv ahb_sequencer.sv \
+    ahb_agent.sv ahb_scoreboard.sv ahb_coverage.sv ahb_env.sv \
+    ahb_random_sequence.sv ahb_random_test.sv \
+    ahb_slave.sv top.sv
+
+<span class="cm"># 运行 (启用覆盖率收集)</span>
+./simv -l run.log \
+    +UVM_TESTNAME=ahb_random_test \
+    -cm line+cond+tgl+assert \
+    -cm_name test_ahb_random \
+    -cm_dir ./cov_dir
+
+<span class="cm"># 查看覆盖率报告</span>
+urg -dir cov_dir.vdb -report urg_report
+
+<span class="cm"># 打开覆盖率报告</span>
+<span class="cm"># urg -dir cov_dir.vdb -report urg_report</span>
+<span class="cm"># firefox urg_report/dashboard.html &amp;</span></pre>
+
+    <p><strong>run.do - Questa 仿真脚本 (含覆盖率)</strong></p>
+    <pre><span class="code-header">run.do (Questa 带覆盖率)</span><span class="cm"># 编译</span>
+vlog -sv *.sv
+
+<span class="cm"># 启动仿真 (启用覆盖率)</span>
+vsim -voptargs=+acc -uvmhome $UVM_HOME -coverage work.top
+
+<span class="cm"># 添加覆盖率</span>
+coverage save -onexit cov.ucdb
+
+<span class="cm"># 运行</span>
+run -all
+
+<span class="cm"># 查看覆盖率报告</span>
+<span class="cm"># vcover report cov.ucdb -details -all</span></pre>
+
+    <div class="subsection-title">📊 覆盖率分析指南</div>
+    <p>仿真完成后，分析覆盖率报告：</p>
+    <ul>
+      <li><strong>功能覆盖率：</strong>检查 coverpoint 的 bins 覆盖情况，找出未覆盖的分区</li>
+      <li><strong>交叉覆盖率：</strong>检查 cross 覆盖矩阵，找出未覆盖的组合</li>
+      <li><strong>代码覆盖率：</strong>检查行覆盖、条件覆盖、翻转覆盖，找出未执行的代码</li>
+      <li><strong>收敛策略：</strong>针对未覆盖区域，编写定向序列或调整约束权重</li>
+    </ul>
+
+    <div class="info-box tip"><strong>覆盖率提升技巧：</strong>
+      <ul>
+        <li>增加仿真次数/种子：<code>./simv +ntb_random_seed=$SEED</code></li>
+        <li>调整约束权重，让未覆盖场景更容易出现</li>
+        <li>编写定向序列覆盖边界情况</li>
+        <li>使用 <code>dist</code> 和 <code>solve...before</code> 控制随机分布</li>
+      </ul>
+    </div>
+
+    <!-- ===== 实验5 思考题 ===== -->
+    <div class="subsection-title">💡 思考题</div>
+
+    <div class="quiz-box">
+      <div class="quiz-q">思考 1：功能覆盖率 (Functional Coverage) 和代码覆盖率 (Code Coverage) 有什么区别？为什么在 UVM 验证中功能覆盖率更重要？</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p><strong>答：</strong></p>
+        <table>
+          <tr><th>维度</th><th>代码覆盖率 (Code Coverage)</th><th>功能覆盖率 (Functional Coverage)</th></tr>
+          <tr><td><strong>衡量对象</strong></td><td>RTL 代码的执行情况</td><td>设计功能的验证完备性</td></tr>
+          <tr><td><strong>工具</strong></td><td>仿真工具自动收集（line/cond/tgl/fsm）</td><td>验证工程师手动定义（covergroup/coverpoint）</td></tr>
+          <tr><td><strong>是否能达到 100%</strong></td><td>可以，但不等同于功能完备</td><td>取决于验证计划定义的完整性</td></tr>
+          <tr><td><strong>是否反映功能正确性</strong></td><td>不反映——代码被执行不等于功能正确</td><td>反映——定义了期望的功能场景</td></tr>
+          <tr><td><strong>典型陷阱</strong></td><td>100% 代码覆盖但仍有 bug（功能遗漏）</td><td>覆盖点定义不完整导致遗漏场景</td></tr>
+        </table>
+        <p><strong>为什么功能覆盖率更重要：</strong></p>
+        <ul>
+          <li><strong>目标导向：</strong>功能覆盖率直接反映验证计划中定义的<strong>功能场景</strong>是否被覆盖</li>
+          <li><strong>验证完备性：</strong>代码覆盖率只能说明代码被执行了，但无法说明<strong>设计行为</strong>被验证了</li>
+          <li><strong>交叉分析：</strong>功能覆盖率可以定义交叉覆盖（cross），检查多个条件的组合，这是代码覆盖率做不到的</li>
+          <li><strong>验证驱动：</strong>功能覆盖率是<strong>覆盖率驱动验证 (CDV)</strong> 的核心，指导验证的收敛</li>
+        </ul>
+        <p><strong>最佳实践：</strong>两者结合使用——功能覆盖率确保功能场景完备，代码覆盖率确保没有遗漏的代码分支。</p>
+      </div>
+    </div>
+
+    <div class="quiz-box">
+      <div class="quiz-q">思考 2：在 <code>ahb_coverage.sv</code> 中，我们定义了 <code>cross_rw_addr: cross cp_rw, cp_addr</code> 交叉覆盖率。如果仿真运行了 1000 个 transaction，但 <code>cp_addr</code> 的 <code>max</code> bin（地址 = 0xFFFF_FFFF）从未被覆盖，可能是什么原因？如何解决？</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p><strong>答：</strong></p>
+        <p><strong>可能的原因：</strong></p>
+        <ol>
+          <li><strong>约束限制：</strong><code>c_addr</code> 约束使用 <code>dist</code> 将地址分布在 [0:0xFFFF] 范围内，而 <code>max</code> bin 要求地址 = 0xFFFF_FFFF（32'hFFFF_FFFF），超出了约束范围</li>
+          <li><strong>地址空间不匹配：</strong>约束中地址范围是 16 位（[0:16'hFFFF]），但 max bin 是 32 位全 F，约束和覆盖点定义不一致</li>
+          <li><strong>随机概率极低：</strong>即使约束允许，0xFFFF_FFFF 作为边界值的概率极低，需要大量随机次数才能命中</li>
+        </ol>
+        <p><strong>解决方案：</strong></p>
+        <ol>
+          <li><strong>对齐约束和覆盖点：</strong>检查约束范围是否覆盖了覆盖点定义的所有 bins。如果地址空间只有 16 位，max bin 应定义为 16'hFFFF 而不是 32'hFFFF_FFFF</li>
+          <li><strong>编写定向测试：</strong>创建一个专门的 sequence，随机化时使用 <code>with</code> 约束强制生成 max 地址</li>
+          <li><strong>调整约束权重：</strong>在约束中增加边界值的权重，使边界场景更容易出现</li>
+          <li><strong>增加仿真次数：</strong>运行多个随机种子，增加命中概率</li>
+        </ol>
+        <pre><span class="code-header">定向序列示例：生成边界地址</span><span class="kw">class</span> ahb_boundary_seq <span class="kw">extends</span> uvm_sequence#(ahb_transaction);
+  `uvm_object_utils(ahb_boundary_seq)
+
+  <span class="kw">task</span> body();
+    <span class="cm">// 生成 max 地址</span>
+    req = ahb_transaction::type_id::create(<span class="str">"req"</span>);
+    start_item(req);
+    <span class="kw">assert</span>(req.randomize() <span class="kw">with</span> {
+      haddr == <span class="num">32</span>'hFFFF_FFFF;
+      hwrite == <span class="num">1</span>'b1;           <span class="cm">// 写操作</span>
+      htrans == <span class="num">2</span>'b10;          <span class="cm">// NONSEQ</span>
+      hsize  == <span class="num">3</span>'b010;          <span class="cm">// 32-bit</span>
+    });
+    finish_item(req);
+
+    <span class="cm">// 生成 zero 地址</span>
+    req = ahb_transaction::type_id::create(<span class="str">"req"</span>);
+    start_item(req);
+    <span class="kw">assert</span>(req.randomize() <span class="kw">with</span> {
+      haddr == <span class="num">32</span>'h0000_0000;
+      hwrite == <span class="num">1</span>'b0;           <span class="cm">// 读操作</span>
+      htrans == <span class="num">2</span>'b10;
+      hsize  == <span class="num">3</span>'b000;          <span class="cm">// 8-bit</span>
+    });
+    finish_item(req);
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span></pre>
+      </div>
+    </div>
+
+    <div class="quiz-box check-script">
+      <div class="quiz-q">🔍 检测小脚本：覆盖率收集与分析</div>
+      <button class="quiz-toggle" onclick="toggleAnswer(this)">显示答案</button>
+      <div class="quiz-a">
+        <p>编写一个独立的覆盖率收集测试，验证 covergroup 的采样和覆盖率统计功能。</p>
+        <pre><span class="code-header">cov_test.sv</span><span class="kw">import</span> uvm_pkg::*;
+`<span class="kw">include</span> <span class="str">"uvm_macros.svh"</span>
+
+<span class="kw">class</span> simple_item <span class="kw">extends</span> uvm_sequence_item;
+  `uvm_object_utils(simple_item)
+  <span class="kw">rand</span> <span class="kw">bit</span> [<span class="num">3</span>:<span class="num">0</span>] addr;
+  <span class="kw">rand</span> <span class="kw">bit</span>          rw;
+
+  <span class="kw">constraint</span> c_addr { addr dist {[<span class="num">0</span>:<span class="num">3</span>] := <span class="num">50</span>, [<span class="num">4</span>:<span class="num">7</span>] := <span class="num">30</span>, [<span class="num">8</span>:<span class="num">15</span>] := <span class="num">20</span>}; }
+
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">string</span> name = <span class="str">"simple_item"</span>);
+    <span class="kw">super</span>.<span class="kw">new</span>(name);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> cov_collector <span class="kw">extends</span> uvm_subscriber#(simple_item);
+  `uvm_component_utils(cov_collector)
+
+  <span class="kw">covergroup</span> cg_item <span class="kw">with function sample</span>(simple_item item);
+    cp_addr: <span class="kw">coverpoint</span> item.addr {
+      bins low    = {[<span class="num">0</span>:<span class="num">3</span>]};
+      bins mid    = {[<span class="num">4</span>:<span class="num">7</span>]};
+      bins high   = {[<span class="num">8</span>:<span class="num">15</span>]};
+    }
+    cp_rw: <span class="kw">coverpoint</span> item.rw;
+    cross_rw_addr: <span class="kw">cross</span> cp_rw, cp_addr;
+  <span class="kw">endgroup</span>
+
+  <span class="kw">int</span> sample_count = <span class="num">0</span>;
+
+  <span class="kw">function</span> <span class="kw">new</span>(<span class="kw">string</span> name, uvm_component parent);
+    <span class="kw">super</span>.<span class="kw">new</span>(name, parent);
+    cg_item = <span class="kw">new</span>();
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> write(simple_item t);
+    cg_item.sample(t);
+    sample_count++;
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> report_phase(uvm_phase phase);
+    `uvm_info(<span class="str">"COV"</span>, $sformatf(<span class="str">"Sampled %0d items"</span>, sample_count), UVM_LOW)
+    `uvm_info(<span class="str">"COV"</span>, $sformatf(<span class="str">"cp_addr coverage = %0.1f%%"</span>, cp_addr.get_coverage()), UVM_LOW)
+    `uvm_info(<span class="str">"COV"</span>, $sformatf(<span class="str">"cp_rw coverage = %0.1f%%"</span>, cp_rw.get_coverage()), UVM_LOW)
+    `uvm_info(<span class="str">"COV"</span>, $sformatf(<span class="str">"cross_rw_addr coverage = %0.1f%%"</span>, cross_rw_addr.get_coverage()), UVM_LOW)
+    `uvm_info(<span class="str">"COV"</span>, $sformatf(<span class="str">"Total coverage = %0.1f%%"</span>, cg_item.get_inst_coverage()), UVM_LOW)
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> simple_seq <span class="kw">extends</span> uvm_sequence#(simple_item);
+  `uvm_object_utils(simple_seq)
+
+  <span class="kw">task</span> body();
+    <span class="kw">repeat</span> (<span class="num">50</span>) <span class="kw">begin</span>
+      req = simple_item::type_id::create(<span class="str">"req"</span>);
+      start_item(req);
+      <span class="kw">assert</span>(req.randomize());
+      finish_item(req);
+    <span class="kw">end</span>
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> simple_env <span class="kw">extends</span> uvm_env;
+  `uvm_component_utils(simple_env)
+  uvm_sequencer#(simple_item) sqr;
+  cov_collector               cov;
+  uvm_analysis_port#(simple_item) ap;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    sqr = uvm_sequencer#(simple_item)::type_id::create(<span class="str">"sqr"</span>, <span class="kw">this</span>);
+    cov = cov_collector::type_id::create(<span class="str">"cov"</span>, <span class="kw">this</span>);
+    ap  = <span class="kw">new</span>(<span class="str">"ap"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">function</span> <span class="kw">void</span> connect_phase(uvm_phase phase);
+    <span class="kw">super</span>.connect_phase(phase);
+    ap.connect(cov.analysis_export);
+  <span class="kw">endfunction</span>
+<span class="kw">endclass</span>
+
+<span class="kw">class</span> simple_test <span class="kw">extends</span> uvm_test;
+  `uvm_component_utils(simple_test)
+  simple_env env;
+  simple_seq seq;
+
+  <span class="kw">function</span> <span class="kw">void</span> build_phase(uvm_phase phase);
+    <span class="kw">super</span>.build_phase(phase);
+    env = simple_env::type_id::create(<span class="str">"env"</span>, <span class="kw">this</span>);
+  <span class="kw">endfunction</span>
+
+  <span class="kw">task</span> run_phase(uvm_phase phase);
+    phase.raise_objection(<span class="kw">this</span>);
+    seq = simple_seq::type_id::create(<span class="str">"seq"</span>);
+    seq.start(env.sqr);
+    phase.drop_objection(<span class="kw">this</span>);
+  <span class="kw">endtask</span>
+<span class="kw">endclass</span>
+
+<span class="kw">module</span> top;
+  <span class="kw">initial begin</span>
+    run_test(<span class="str">"simple_test"</span>);
+  <span class="kw">end</span>
+<span class="kw">endmodule</span></pre>
+
+        <p><strong>编译运行：</strong></p>
+        <pre><span class="code-header">运行命令</span><span class="cm"># VCS</span>
+vcs -sverilog -debug_all -ntb_opts uvm -cm line+cond+tgl+assert cov_test.sv
+./simv -cm line+cond+tgl+assert -cm_name cov_test
+
+<span class="cm"># Questa</span>
+vlog -sv cov_test.sv
+vsim -voptargs=+acc -uvmhome $UVM_HOME -coverage work.top -c -do "run -all; coverage save -onexit cov.ucdb; exit"</pre>
+
+        <p><strong>预期输出（覆盖率报告）：</strong></p>
+        <pre>UVM_INFO cov_test.sv(XX) @ 0: uvm_test_top.env.cov [COV] Sampled 50 items
+UVM_INFO cov_test.sv(XX) @ 0: uvm_test_top.env.cov [COV] cp_addr coverage = 100.0%
+UVM_INFO cov_test.sv(XX) @ 0: uvm_test_top.env.cov [COV] cp_rw coverage = 100.0%
+UVM_INFO cov_test.sv(XX) @ 0: uvm_test_top.env.cov [COV] cross_rw_addr coverage = 100.0%
+UVM_INFO cov_test.sv(XX) @ 0: uvm_test_top.env.cov [COV] Total coverage = 100.0%</pre>
+
+        <p><strong>实验修改：</strong>修改 <code>c_addr</code> 约束，将 <code>high</code> 区域的权重设为 0，观察 <code>cp_addr.high</code> 的覆盖率变为 0%。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 附录 ===== -->
+<section class="section">
+  <h2 class="section-title"><span class="icon">📚</span> 附录</h2>
+
+  <div class="subsection-title">常用 UVM 宏</div>
+  <table>
+    <tr><th>宏</th><th>用途</th></tr>
+    <tr><td><code>`uvm_component_utils(CLASS)</code></td><td>注册 uvm_component 派生类到 factory</td></tr>
+    <tr><td><code>`uvm_object_utils(CLASS)</code></td><td>注册 uvm_object 派生类到 factory</td></tr>
+    <tr><td><code>`uvm_info(ID, MSG, VERB)</code></td><td>输出 UVM_INFO 消息</td></tr>
+    <tr><td><code>`uvm_warning(ID, MSG)</code></td><td>输出 UVM_WARNING 消息</td></tr>
+    <tr><td><code>`uvm_error(ID, MSG)</code></td><td>输出 UVM_ERROR 消息</td></tr>
+    <tr><td><code>`uvm_fatal(ID, MSG)</code></td><td>输出 UVM_FATAL 并终止仿真</td></tr>
+    <tr><td><code>`uvm_blocking_put_imp_decl(SFX)</code></td><td>声明 blocking put 实现</td></tr>
+    <tr><td><code>`uvm_analysis_imp_decl(SFX)</code></td><td>声明 analysis 实现</td></tr>
+  </table>
+
+  <div class="subsection-title">Ubuntu 环境配置参考</div>
+  <pre><span class="code-header">环境变量配置 (~/.bashrc 或 ~/.zshrc)</span><span class="cm"># VCS 环境</span>
+<span class="kw">export</span> VCS_HOME=/tools/synopsys/vcs/<span class="var">$VERSION</span>
+<span class="kw">export</span> PATH=<span class="var">$VCS_HOME</span>/bin:<span class="var">$PATH</span>
+
+<span class="cm"># Questa/ModelSim 环境</span>
+<span class="kw">export</span> QUESTA_HOME=/tools/mentor/questasim/<span class="var">$VERSION</span>
+<span class="kw">export</span> PATH=<span class="var">$QUESTA_HOME</span>/bin:<span class="var">$PATH</span>
+<span class="kw">export</span> UVM_HOME=<span class="var">$QUESTA_HOME</span>/verilog_src/uvm-<span class="var">$VERSION</span>
+
+<span class="cm"># GCC (用于 DPI 编译)</span>
+<span class="kw">export</span> PATH=/usr/bin:<span class="var">$PATH</span></pre>
+
+  <div class="subsection-title">推荐学习资源</div>
+  <ul>
+    <li><strong>书籍：</strong>《SystemVerilog 验证》- Chris Spear &amp; Greg Tumbush</li>
+    <li><strong>书籍：</strong>《UVM 实战》- 张强</li>
+    <li><strong>标准：</strong>IEEE 1800-2017 (SV), IEEE 1800.2-2020 (UVM)</li>
+    <li><strong>工具文档：</strong>VCS User Guide, Questa User Manual</li>
+  </ul>
+</section>
+
+</div><!-- .content -->
+
+<footer style="text-align:center; padding: 24px; color: #64748b; font-size: 0.85rem; border-top: 1px solid #e2e8f0; background: #f8fafc;">
+  SV &amp; UVM 验证学习平台 | 基于课件内容整理 | 适用于 Ubuntu + VCS/Questa 环境
+</footer>
+
+</div><!-- .main -->
+
+<!-- ===== JavaScript ===== -->
+<script>
+// 侧边栏切换
+document.getElementById('menuToggle').addEventListener('click', function() {
+  document.getElementById('sidebar').classList.toggle('open');
+});
+
+// 点击主区域关闭侧边栏 (移动端)
+document.querySelector('.main').addEventListener('click', function() {
+  if (window.innerWidth <= 900) {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+});
+
+// 导航高亮
+const navItems = document.querySelectorAll('.nav-item');
+const sections = document.querySelectorAll('.section, .lab-card');
+
+function updateActiveNav() {
+  let current = '';
+  sections.forEach(section => {
+    const rect = section.getBoundingClientRect();
+    if (rect.top <= 150) {
+      current = section.id || section.closest('section')?.id || '';
+    }
+  });
+
+  navItems.forEach(item => {
+    item.classList.remove('active');
+    if (item.getAttribute('href') === '#' + current) {
+      item.classList.add('active');
+    }
+  });
+}
+
+window.addEventListener('scroll', updateActiveNav);
+
+// 平滑滚动
+navItems.forEach(item => {
+  item.addEventListener('click', function(e) {
+    e.preventDefault();
+    const target = document.querySelector(this.getAttribute('href'));
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (window.innerWidth <= 900) {
+      document.getElementById('sidebar').classList.remove('open');
+    }
+  });
+});
+
+// 复制代码按钮
+document.querySelectorAll('pre').forEach(pre => {
+  const btn = document.createElement('button');
+  btn.className = 'copy-btn';
+  btn.textContent = '复制';
+  btn.addEventListener('click', function() {
+    const code = pre.querySelector('code')?.textContent || pre.textContent;
+    navigator.clipboard.writeText(code).then(() => {
+      btn.textContent = '已复制!';
+      setTimeout(() => { btn.textContent = '复制'; }, 2000);
+    });
+  });
+  pre.appendChild(btn);
+});
+
+// 页面加载完成后更新导航高亮
+window.addEventListener('load', updateActiveNav);
+
+// 思考题：显示/隐藏答案
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('quiz-toggle')) {
+    const box = e.target.closest('.quiz-box');
+    if (!box) return;
+    const answer = box.querySelector('.quiz-a');
+    if (!answer) return;
+    const isShowing = answer.classList.toggle('show');
+    e.target.textContent = isShowing ? '收起答案' : '显示答案';
+    e.target.classList.toggle('showing', isShowing);
+  }
+});
+</script>
+
+</body>
+</html>
